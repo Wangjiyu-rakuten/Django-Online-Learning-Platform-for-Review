@@ -1,0 +1,19 @@
+<div class="tree-item">
+    <div class="tree-item-title">
+        <span class="tree-connector {% if depth == 0 %}tc-root{% elif item.children %}tc-child{% else %}tc-leaf{% endif %}"></span>
+        {{ item.node.title }}
+        {% if item.node.lesson %}
+            <a href="{% url 'course_detail' item.node.course.id %}#lesson-{{ item.node.lesson.id }}" class="tag tag-primary" style="margin-left:0.3rem;font-size:0.72rem;">→ {{ item.node.lesson.title }}</a>
+        {% endif %}
+    </div>
+    {% if item.node.description %}
+        <div class="tree-item-desc">{{ item.node.description }}</div>
+    {% endif %}
+    {% if item.children %}
+        <div class="tree-node">
+            {% for child in item.children %}
+                {% include "courses/_outline_node.html" with item=child depth=1 %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

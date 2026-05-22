@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}账户设置 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container container-sm">
+    <div class="page-header">
+        <h1 class="page-title">账户设置</h1>
+        <p class="page-subtitle">修改你的基础账号信息和个人资料。</p>
+    </div>
+
+    <div class="form-card" style="max-width:100%;">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="section-title" style="font-size:1rem;margin-bottom:1rem;">基础信息</div>
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="section-title" style="font-size:1rem;margin:1.5rem 0 1rem;padding-top:1rem;border-top:1px solid var(--border-color);">个人资料</div>
+
+            {% if request.user.profile.avatar %}
+            <div style="margin-bottom:1rem;">
+                <img src="{{ request.user.profile.avatar.url }}" alt="当前头像" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);">
+            </div>
+            {% endif %}
+
+            {% for field in profile_form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary">保存设置</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

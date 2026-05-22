@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}成就勋章{% endblock %}
+
+{% block extra_css %}
+<style>
+    .achievement-card { text-align: center; padding: 1.5rem; }
+    .achievement-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+    .achievement-card.locked { opacity: 0.4; filter: grayscale(1); }
+    .achievement-card.earned { border-color: var(--accent-yellow); background: rgba(234,179,8,0.05); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">成就勋章</h1>
+        <p class="page-subtitle">已获得 {{ earned_count }} 个成就</p>
+    </div>
+
+    {% if achievements %}
+    <div class="grid grid-3">
+        {% for ach in achievements %}
+        <div class="card achievement-card {% if ach.earned %}earned{% else %}locked{% endif %}">
+            <div class="achievement-icon">{{ ach.icon }}</div>
+            <div class="card-title">{{ ach.name }}</div>
+            <p class="card-desc">{{ ach.description }}</p>
+            <div class="card-meta">
+                {% if ach.earned %}
+                    <span class="tag tag-success">已获得</span>
+                {% else %}
+                    <span class="tag">未达成</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🏅</div>
+            <div class="empty-state-text">成就系统正在搭建中，请管理员在后台添加成就定义。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

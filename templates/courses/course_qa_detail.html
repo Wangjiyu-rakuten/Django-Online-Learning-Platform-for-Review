@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}{{ question.title }} - 课程问答{% endblock %}
+
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <p class="page-subtitle" style="margin-bottom:0.5rem;">
+            <a href="{% url 'course_qa_list' question.course.id %}">{{ question.course.title }} · 问答</a>
+        </p>
+        <h1 class="page-title" style="font-size:1.4rem;">{{ question.title }}</h1>
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-top:0.5rem;flex-wrap:wrap;">
+            <span style="font-size:0.85rem;color:var(--text-secondary);">{{ question.author.username }}</span>
+            <span style="font-size:0.82rem;color:var(--text-muted);">{{ question.created_at|date:"Y-m-d H:i" }}</span>
+            {% if question.is_resolved %}
+                <span class="tag tag-success">已解决</span>
+            {% else %}
+                <span class="tag tag-warning">未解决</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:2rem;">
+        <div style="font-size:0.95rem;line-height:1.8;color:var(--text-secondary);">{{ question.content|linebreaksbr }}</div>
+        {% if not question.is_resolved %}
+            {% if request.user == question.author or is_teacher %}
+            <form method="post" style="margin-top:1rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="resolve">
+                <button type="submit" class="btn btn-success btn-sm">标记为已解决</button>
+            </form>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">{{ answers|length }} 个回答</h2>
+        {% for answer in answers %}
+        <div class="card {% if answer.is_accepted %}card-gradient{% endif %}" style="margin-bottom:0.75rem;">
+            {% if answer.is_accepted %}
+            <div style="margin-bottom:0.5rem;"><span class="tag tag-success">最佳回答</span></div>
+            {% endif %}
+            <div style="display:flex;gap:0.75rem;">
+                <div class="discussion-avatar">{{ answer.author.username|first|upper }}</div>
+                <div style="flex:1;">
+                    <div>
+                        <span style="font-weight:600;font-size:0.9rem;">{{ answer.author.username }}</span>
+                        {% if answer.author == question.course.teacher %}<span class="tag tag-primary" style="margin-left:0.3rem;">教师</span>{% endif %}
+                        <span style="font-size:0.78rem;color:var(--text-muted);margin-left:0.5rem;">{{ answer.created_at|date:"Y-m-d H:i" }}</span>
+                    </div>
+                    <div style="margin-top:0.35rem;font-size:0.9rem;color:var(--text-secondary);line-height:1.7;">{{ answer.content|linebreaksbr }}</div>
+                    {% if not answer.is_accepted and not question.is_resolved %}
+                        {% if request.user == question.author or is_teacher %}
+                        <form method="post" style="margin-top:0.5rem;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="accept">
+                            <input type="hidden" name="answer_id" value="{{ answer.id }}">
+                            <button type="submit" class="btn btn-secondary btn-sm">采纳此回答</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted);">还没有回答。</p>
+        {% endfor %}
+    </div>
+
+    {% if enrolled or is_teacher %}
+    <div class="section">
+        <h2 class="section-title">撰写回答</h2>
+        <div class="card">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="answer">
+                {% for field in answer_form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-sm">提交回答</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

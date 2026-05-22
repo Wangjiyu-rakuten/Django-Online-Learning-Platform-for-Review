@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}提交作业 - {{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">提交作业：{{ assignment.title }}</h1>
+        <p class="page-subtitle">
+            课程：{{ assignment.course.title }} ·
+            截止时间：{% if assignment.due_date %}{{ assignment.due_date|date:"Y-m-d H:i" }}{% else %}无固定截止{% endif %}
+        </p>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">提交作业</button>
+            <a href="{% url 'course_detail' assignment.course.id %}" class="btn btn-secondary" style="margin-left:0.5rem;">返回课程</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

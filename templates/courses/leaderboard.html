@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}排行榜 - {{ course.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rank-1 .rank-num { color: #fbbf24; font-size: 1.5rem; }
+    .rank-2 .rank-num { color: #94a3b8; font-size: 1.3rem; }
+    .rank-3 .rank-num { color: #c2884d; font-size: 1.2rem; }
+    .rank-num { font-weight: 800; min-width: 2rem; text-align: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">课程排行榜</h1>
+        <p class="page-subtitle"><a href="{% url 'course_detail' course.id %}">{{ course.title }}</a></p>
+    </div>
+
+    {% if board %}
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:60px;">排名</th>
+                    <th>学生</th>
+                    <th>完成课时</th>
+                    <th>学习进度</th>
+                    <th>作业均分</th>
+                    <th>考试均分</th>
+                    <th>综合得分</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in board %}
+                <tr class="rank-{{ item.rank }}">
+                    <td><span class="rank-num">{% if item.rank == 1 %}🥇{% elif item.rank == 2 %}🥈{% elif item.rank == 3 %}🥉{% else %}{{ item.rank }}{% endif %}</span></td>
+                    <td style="font-weight:600;">{{ item.student.username }}</td>
+                    <td>{{ item.completed }}</td>
+                    <td>
+                        <div class="progress-bar" style="width:120px;display:inline-block;vertical-align:middle;">
+                            <div class="progress-fill" style="width:{{ item.progress }}%;"></div>
+                        </div>
+                        <span style="font-size:0.82rem;margin-left:0.3rem;">{{ item.progress }}%</span>
+                    </td>
+                    <td>{% if item.assignment_avg %}{{ item.assignment_avg|floatformat:1 }}{% else %}-{% endif %}</td>
+                    <td>{% if item.exam_avg %}{{ item.exam_avg|floatformat:1 }}{% else %}-{% endif %}</td>
+                    <td style="font-weight:700;">{{ item.score|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🏆</div>
+            <div class="empty-state-text">还没有学生选课。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

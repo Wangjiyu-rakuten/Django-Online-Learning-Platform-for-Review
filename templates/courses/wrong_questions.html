@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}错题本{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">错题本</h1>
+        <p class="page-subtitle">回顾你答错的题目，查缺补漏。</p>
+    </div>
+    {% if wrong_records %}
+        {% for wr in wrong_records %}
+        <div class="card" style="margin-bottom:0.5rem;border-left:3px solid var(--accent-red);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.3rem;">
+                <span style="font-size:0.82rem;color:var(--text-muted);">{{ wr.question.quiz.course.title }} · {{ wr.question.quiz.title }}</span>
+                <span class="tag tag-danger">{{ wr.question.get_question_type_display }}</span>
+            </div>
+            <div style="margin-top:0.4rem;font-size:0.95rem;font-weight:600;">{{ wr.question.content }}</div>
+            <div style="margin-top:0.3rem;font-size:0.85rem;color:var(--text-secondary);">
+                A. {{ wr.question.option_a }} &nbsp; B. {{ wr.question.option_b }}
+                {% if wr.question.option_c %} &nbsp; C. {{ wr.question.option_c }}{% endif %}
+                {% if wr.question.option_d %} &nbsp; D. {{ wr.question.option_d }}{% endif %}
+            </div>
+            <div style="margin-top:0.4rem;font-size:0.85rem;">
+                <span style="color:var(--accent-red);">你的答案：{{ wr.user_answer }}</span> ·
+                <span style="color:var(--accent-green);">正确答案：{{ wr.question.correct_answer }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🎯</div>
+            <div class="empty-state-text">太棒了，没有错题！继续保持。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

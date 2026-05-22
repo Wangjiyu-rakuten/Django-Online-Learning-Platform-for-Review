@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">{{ title }}</h1>
+        <p class="page-subtitle">{% if course %}{{ course.title }}{% else %}全站累计学习时长排名{% endif %}</p>
+    </div>
+    {% if ranking %}
+    <div class="card"><table>
+        <thead><tr><th style="width:60px;">排名</th><th>用户</th><th style="text-align:right;">学习时长</th></tr></thead>
+        <tbody>
+            {% for r in ranking %}
+            <tr>
+                <td style="font-weight:700;color:{% if forloop.counter <= 3 %}var(--accent-yellow){% else %}var(--text-muted){% endif %};">
+                    {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+                </td>
+                <td style="font-weight:600;">{{ r.student__username }}</td>
+                <td style="text-align:right;color:var(--accent-indigo);font-weight:600;">{{ r.display }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">⏱️</div>
+            <div class="empty-state-text">暂无学习时长记录。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

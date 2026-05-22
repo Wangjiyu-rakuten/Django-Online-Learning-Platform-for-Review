@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}考试提交 - {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">考试提交：{{ exam.title }}</h1>
+        <p class="page-subtitle">
+            课程：{{ exam.course.title }}
+            {% if exam.start_time %} · 开始：{{ exam.start_time|date:"Y-m-d H:i" }}{% endif %}
+            {% if exam.end_time %} · 结束：{{ exam.end_time|date:"Y-m-d H:i" }}{% endif %}
+        </p>
+    </div>
+    {% if exam.paper %}
+    <div class="card" style="margin-bottom:1.5rem;">
+        <span style="font-size:0.9rem;">试卷：<a href="{{ exam.paper.url }}" target="_blank">下载试卷文件</a></span>
+    </div>
+    {% endif %}
+    <div class="form-card" style="max-width:100%;">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">提交答卷</button>
+            <a href="{% url 'course_detail' exam.course.id %}" class="btn btn-secondary" style="margin-left:0.5rem;">返回课程</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

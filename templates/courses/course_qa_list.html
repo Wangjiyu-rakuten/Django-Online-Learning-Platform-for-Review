@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}课程问答 - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+        <div class="page-header" style="margin:0;">
+            <h1 class="page-title">课程问答</h1>
+            <p class="page-subtitle"><a href="{% url 'course_detail' course.id %}">{{ course.title }}</a></p>
+        </div>
+        <a href="{% url 'course_qa_create' course.id %}" class="btn btn-primary">提问</a>
+    </div>
+
+    <div class="filter-bar">
+        <div class="filter-tabs">
+            <a href="?status=all" class="filter-tab {% if status_filter == 'all' %}active{% endif %}">全部</a>
+            <a href="?status=open" class="filter-tab {% if status_filter == 'open' %}active{% endif %}">未解决</a>
+            <a href="?status=resolved" class="filter-tab {% if status_filter == 'resolved' %}active{% endif %}">已解决</a>
+        </div>
+    </div>
+
+    {% if questions %}
+        {% for q in questions %}
+        <div class="card" style="margin-bottom:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
+                <div style="flex:1;min-width:200px;">
+                    <a href="{% url 'course_qa_detail' q.id %}" style="font-weight:600;font-size:0.95rem;">{{ q.title }}</a>
+                    <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.25rem;">
+                        {{ q.author.username }} · {{ q.created_at|date:"Y-m-d H:i" }} · {{ q.answers.count }}个回答
+                    </div>
+                </div>
+                {% if q.is_resolved %}
+                    <span class="tag tag-success">已解决</span>
+                {% else %}
+                    <span class="tag tag-warning">未解决</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?status={{ status_filter }}&page={{ page_obj.previous_page_number }}">上一页</a>
+            {% endif %}
+            <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?status={{ status_filter }}&page={{ page_obj.next_page_number }}">下一页</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">❓</div>
+            <div class="empty-state-text">还没有人提问，成为第一个提问者吧。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

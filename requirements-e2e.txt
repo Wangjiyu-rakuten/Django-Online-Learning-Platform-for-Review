@@ -1,0 +1,7 @@
+# 浏览器 E2E（与 requirements.txt 分开安装，避免生产镜像臃肿）
+#   pip install -r requirements-e2e.txt
+#   playwright install chromium
+-r requirements.txt
+pytest>=7.4.0
+pytest-django>=4.5.0
+pytest-playwright>=0.4.0

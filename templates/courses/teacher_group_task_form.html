@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}发布小组任务{% endblock %}
+{% block content %}
+<div class="container container-sm">
+    <div class="page-header">
+        <h1 class="page-title">发布小组任务</h1>
+        <p class="page-subtitle">{{ group.course.title }} · {{ group.name }}</p>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">发布任务</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}学习计划{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;">
+        <div class="page-header" style="margin:0;">
+            <h1 class="page-title">我的学习计划</h1>
+            <p class="page-subtitle">制定目标，追踪进度，让学习更有方向。</p>
+        </div>
+        <a href="{% url 'study_plan_create' %}" class="btn btn-primary">+ 创建计划</a>
+    </div>
+
+    {% if plans %}
+        <div class="grid grid-2">
+        {% for plan in plans %}
+            <div class="card {% if plan.is_overdue %}{% elif plan.is_active %}card-gradient{% endif %}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem;">
+                    <div>
+                        <div class="card-title">{{ plan.title }}</div>
+                        <div style="font-size:0.82rem;color:var(--text-muted);">
+                            {{ plan.start_date|date:"Y-m-d" }} ~ {{ plan.end_date|date:"Y-m-d" }}
+                        </div>
+                    </div>
+                    {% if plan.is_overdue %}
+                        <span class="tag tag-danger">已过期</span>
+                    {% elif plan.is_active %}
+                        <span class="tag tag-success">进行中</span>
+                    {% else %}
+                        <span class="tag">未启用</span>
+                    {% endif %}
+                </div>
+
+                {% if plan.description %}
+                <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:0.75rem;">{{ plan.description }}</p>
+                {% endif %}
+
+                <div style="display:flex;gap:1.5rem;margin-bottom:0.75rem;">
+                    <div style="text-align:center;">
+                        <div style="font-size:1.2rem;font-weight:700;">{{ plan.weekly_hours }}h</div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);">周学时目标</div>
+                    </div>
+                    <div style="text-align:center;">
+                        <div style="font-size:1.2rem;font-weight:700;">{{ plan.actual_lessons }}/{{ plan.target_lessons }}</div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);">课时完成</div>
+                    </div>
+                </div>
+
+                <div class="progress-bar" style="margin-bottom:0.5rem;">
+                    <div class="progress-fill" style="width:{{ plan.progress_percent }}%;"></div>
+                </div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">时间进度 {{ plan.progress_percent }}%</div>
+
+                <div class="btn-group" style="margin-top:0.75rem;">
+                    <a href="{% url 'study_plan_edit' plan.id %}" class="btn btn-secondary btn-sm">编辑</a>
+                    <form method="post" action="{% url 'study_plan_delete' plan.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm" data-confirm="确认删除该计划吗？">删除</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">🎯</div>
+            <div class="empty-state-text">还没有学习计划，创建一个开始追踪你的学习进度吧。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

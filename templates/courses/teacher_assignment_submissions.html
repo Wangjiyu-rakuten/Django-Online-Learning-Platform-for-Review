@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}作业提交情况 - {{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">作业提交情况</h1>
+        <p class="page-subtitle">课程：{{ assignment.course.title }} · 作业：{{ assignment.title }}</p>
+    </div>
+
+    <div class="filter-bar">
+        <form method="get" style="display:inline-flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:0.85rem;color:var(--text-secondary);">筛选：</span>
+            <select name="status" class="form-control" style="width:auto;">
+                <option value="all" {% if current_status == "all" %}selected{% endif %}>全部</option>
+                <option value="pending" {% if current_status == "pending" %}selected{% endif %}>待批改</option>
+                <option value="graded" {% if current_status == "graded" %}selected{% endif %}>已批改</option>
+            </select>
+            <select name="sort" class="form-control" style="width:auto;">
+                <option value="newest" {% if current_sort == "newest" %}selected{% endif %}>最新提交</option>
+                <option value="oldest" {% if current_sort == "oldest" %}selected{% endif %}>最早提交</option>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm">应用</button>
+        </form>
+    </div>
+
+    <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+        <span class="tag">总提交：{{ total_count }}</span>
+        <span class="tag tag-warning">待批改：{{ pending_count }}</span>
+        <span class="tag tag-success">已批改：{{ graded_count }}</span>
+    </div>
+
+    {% if submissions %}
+        {% for submission in submissions %}
+        <div class="card" style="margin-bottom:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <span style="font-weight:600;">{{ submission.student.username }}</span>
+                    <span style="font-size:0.82rem;color:var(--text-muted);margin-left:0.5rem;">{{ submission.submitted_at|date:"Y-m-d H:i" }}</span>
+                </div>
+                <a href="{% url 'teacher_grade_assignment' submission.id %}" class="btn btn-primary btn-sm">批改</a>
+            </div>
+            {% if submission.file %}
+            <div style="font-size:0.82rem;margin-top:0.3rem;">文件：<a href="{{ submission.file.url }}" target="_blank">下载</a></div>
+            {% endif %}
+            {% if submission.answer_text %}
+            <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.3rem;">{{ submission.answer_text|truncatechars:120 }}</div>
+            {% endif %}
+            <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.3rem;">
+                成绩：{% if submission.grade %}<span class="tag tag-success">{{ submission.grade }}</span>{% else %}待批改{% endif %}
+                {% if submission.feedback %} · 评语：{{ submission.feedback|truncatechars:40 }}{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-text">暂时还没有学生提交这份作业。</div>
+        </div>
+    {% endif %}
+
+    <div style="margin-top:1.5rem;">
+        <a href="{% url 'teacher_course_detail' assignment.course.id %}" class="btn btn-secondary btn-sm">返回课程管理</a>
+    </div>
+</div>
+{% endblock %}

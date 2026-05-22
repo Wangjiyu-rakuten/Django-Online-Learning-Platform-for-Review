@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}课堂签到{% endblock %}
+{% block content %}
+<div class="container container-sm" style="text-align:center;">
+    <div class="page-header">
+        <h1 class="page-title">{{ checkin.title }}</h1>
+        <p class="page-subtitle">{{ checkin.course.title }} · {{ checkin.get_checkin_type_display }}</p>
+    </div>
+    {% if already %}
+        <div class="card card-gradient" style="padding:3rem;margin-top:2rem;">
+            <div style="font-size:3rem;margin-bottom:1rem;">✅</div>
+            <div style="font-size:1.2rem;font-weight:700;">签到成功</div>
+            <p style="color:var(--text-secondary);margin-top:0.5rem;">你已完成本次签到。</p>
+        </div>
+    {% elif not checkin.is_active or checkin.is_expired %}
+        <div class="card" style="padding:3rem;margin-top:2rem;">
+            <div style="font-size:3rem;margin-bottom:1rem;">⏰</div>
+            <div style="font-size:1.2rem;font-weight:700;color:var(--accent-red);">签到已结束</div>
+        </div>
+    {% else %}
+        {% if error %}<div class="message message-error" style="margin-bottom:1rem;">{{ error }}</div>{% endif %}
+        <div class="card card-gradient" style="padding:2rem;margin-top:2rem;">
+            <div style="font-size:3rem;margin-bottom:1rem;">📋</div>
+            <p style="color:var(--text-secondary);margin-bottom:1.5rem;">请在 {{ checkin.expire_minutes }} 分钟内完成签到</p>
+            <form method="post">
+                {% csrf_token %}
+                {% if checkin.checkin_type == "code" %}
+                <div class="form-group" style="text-align:left;max-width:300px;margin:0 auto 1rem;">
+                    <label class="form-label">输入签到口令</label>
+                    <input type="text" name="code" class="form-control" placeholder="请输入口令" required>
+                </div>
+                {% endif %}
+                <button type="submit" class="btn btn-primary btn-lg">签到</button>
+            </form>
+        </div>
+    {% endif %}
+    <div style="margin-top:1.5rem;"><a href="{% url 'course_detail' checkin.course.id %}" class="btn btn-secondary btn-sm">返回课程</a></div>
+</div>
+{% endblock %}

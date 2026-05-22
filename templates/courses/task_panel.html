@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}任务面板 - {{ course.title }}{% endblock %}
+{% block extra_css %}
+<style>
+    .tp-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+    .tp-progress-ring { position: relative; width: 120px; height: 120px; }
+    .tp-progress-ring svg { transform: rotate(-90deg); }
+    .tp-progress-ring circle { fill: none; stroke-width: 8; }
+    .tp-progress-ring .bg { stroke: var(--border-color); }
+    .tp-progress-ring .fg { stroke: url(#grad); stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+    .tp-pct-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; color: var(--accent-indigo); }
+    .lesson-tp { margin-bottom: 0.75rem; }
+    .lesson-tp-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 0.75rem 1rem; font-weight: 600; }
+    .lesson-tp-header:hover { background: rgba(99,102,241,0.05); }
+    .tp-item { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 1rem 0.5rem 2rem; border-top: 1px solid var(--border-color); font-size: 0.88rem; }
+    .tp-check { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; }
+    .tp-check.done { background: var(--accent-green); color: #fff; }
+    .tp-check.pending { background: var(--border-color); color: var(--text-muted); }
+    .mini-bar { width: 100px; height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden; }
+    .mini-bar-fill { height: 100%; background: var(--gradient-primary); border-radius: 3px; }
+    .task-summary .ts-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+    .task-summary .ts-item:last-child { border-bottom: none; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="tp-header">
+        <div>
+            <h1 class="page-title">任务面板</h1>
+            <p class="page-subtitle"><a href="{% url 'course_detail' course.id %}">{{ course.title }}</a> · 学习任务点进度追踪</p>
+        </div>
+        <div class="tp-progress-ring">
+            <svg width="120" height="120">
+                <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs>
+                <circle class="bg" cx="60" cy="60" r="52"/>
+                <circle class="fg" id="progress-circle" cx="60" cy="60" r="52" style="stroke-dasharray:327;stroke-dashoffset:327;"/>
+            </svg>
+            <div class="tp-pct-text">{{ overall_percent }}%</div>
+        </div>
+    </div>
+    <div class="stats-grid" style="margin-bottom:2rem;">
+        <div class="stat-card"><div class="stat-value">{{ total_points }}</div><div class="stat-label">总任务点</div></div>
+        <div class="stat-card"><div class="stat-value">{{ done_points }}</div><div class="stat-label">已完成</div></div>
+        <div class="stat-card"><div class="stat-value">{{ lesson_data|length }}</div><div class="stat-label">课时数</div></div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">课时任务点</h2>
+        {% for ld in lesson_data %}
+        <div class="card lesson-tp">
+            <details {% if not ld.lesson_completed %}open{% endif %}>
+                <summary class="lesson-tp-header">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        {% if ld.lesson_completed %}<span style="color:var(--accent-green);">✅</span>{% else %}<span style="color:var(--text-muted);">📖</span>{% endif %}
+                        <span>{{ ld.lesson.order }}. {{ ld.lesson.title }}</span>
+                        <span class="tag" style="font-size:0.75rem;">{{ ld.done }}/{{ ld.total }}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <div class="mini-bar"><div class="mini-bar-fill" style="width:{{ ld.percent }}%;"></div></div>
+                        <span style="font-size:0.78rem;color:var(--text-muted);width:35px;text-align:right;">{{ ld.percent }}%</span>
+                    </div>
+                </summary>
+                {% for p in ld.points %}
+                <div class="tp-item">
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <div class="tp-check {% if p.done %}done{% else %}pending{% endif %}">{% if p.done %}✓{% endif %}</div>
+                        <span>{{ p.tp.title }}</span>
+                        <span class="tag" style="font-size:0.7rem;">{{ p.tp.get_point_type_display }}</span>
+                    </div>
+                    {% if not p.done %}
+                        <a href="{% url 'task_point_complete' p.tp.id %}" class="btn btn-primary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.5rem;">完成</a>
+                    {% else %}
+                        <span style="font-size:0.78rem;color:var(--accent-green);">已完成</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </details>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">课程任务总览</h2>
+        <div class="card task-summary" style="padding:0.5rem 1rem;">
+            {% for a in assignments %}
+            <div class="ts-item">
+                <span class="tag tag-primary" style="font-size:0.75rem;">作业</span>
+                <span style="flex:1;">{{ a.title }}</span>
+                {% if a.submitted %}<span class="tag tag-success">已提交</span>{% else %}<a href="{% url 'assignment_submit' a.id %}" class="btn btn-primary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.5rem;">去提交</a>{% endif %}
+            </div>
+            {% endfor %}
+            {% for e in exams %}
+            <div class="ts-item">
+                <span class="tag tag-danger" style="font-size:0.75rem;">考试</span>
+                <span style="flex:1;">{{ e.title }}</span>
+                {% if e.submitted %}<span class="tag tag-success">已提交</span>{% else %}<span class="tag tag-warning">未完成</span>{% endif %}
+            </div>
+            {% endfor %}
+            {% for q in quizzes %}
+            <div class="ts-item">
+                <span class="tag" style="font-size:0.75rem;background:rgba(245,158,11,0.15);color:var(--accent-yellow);">测验</span>
+                <span style="flex:1;">{{ q.title }}</span>
+                {% if q.attempted %}<span class="tag tag-success">已完成</span>{% else %}<a href="{% url 'student_quiz_take' q.id %}" class="btn btn-primary btn-sm" style="font-size:0.75rem;padding:0.2rem 0.5rem;">去答题</a>{% endif %}
+            </div>
+            {% endfor %}
+            {% if not assignments and not exams and not quizzes %}
+            <div class="ts-item" style="color:var(--text-muted);">暂无课程任务。</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const circle = document.getElementById('progress-circle');
+        if (circle) {
+            const pct = {{ overall_percent }};
+            const offset = 327 - (327 * pct / 100);
+            circle.style.strokeDashoffset = offset;
+        }
+    });
+</script>
+{% endblock %}

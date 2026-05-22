@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}教师登录 - 在线学习平台{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+    .login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    .errorlist { list-style: none; padding: 0; margin: 0 0 0.75rem; color: #fca5a5; font-size: 0.82rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+    <div class="form-card">
+        <h1 style="font-size:1.5rem;margin:0 0 0.5rem;">教师登录</h1>
+        <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:1.5rem;">使用教师账号登录，管理课程内容和学生学习情况。</p>
+
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <ul class="errorlist">
+                    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+
+            <div class="form-group">
+                <label class="form-label" for="id_username">用户名</label>
+                {{ form.username }}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="id_password">密码</label>
+                {{ form.password }}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">登录教师账号</button>
+        </form>
+
+        <div style="display:flex;justify-content:space-between;margin-top:1.25rem;font-size:0.85rem;">
+            <a href="{% url 'student_login' %}">我是学生</a>
+            <a href="{% url 'signup' %}">创建新账户</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

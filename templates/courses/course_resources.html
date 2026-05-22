@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}课程资源 - {{ course.title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">课程资源库</h1>
+        <p class="page-subtitle"><a href="{% url 'course_detail' course.id %}">{{ course.title }}</a></p>
+    </div>
+    {% if resources %}
+        {% for res in resources %}
+        <div class="card" style="margin-bottom:0.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <span class="tag tag-primary" style="margin-right:0.3rem;">{{ res.get_resource_type_display }}</span>
+                    <span style="font-weight:600;">{{ res.title }}</span>
+                    {% if res.description %}<div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.2rem;">{{ res.description }}</div>{% endif %}
+                    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem;">{{ res.created_at|date:"Y-m-d" }} · {{ res.download_count }}次下载</div>
+                </div>
+                <a href="{% url 'resource_download' res.id %}" class="btn btn-primary btn-sm">下载</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📁</div>
+            <div class="empty-state-text">暂无课程资源。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

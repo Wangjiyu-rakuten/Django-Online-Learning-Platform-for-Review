@@ -1,0 +1,24 @@
+# Virtual environment (contains files >100MB; use requirements.txt instead)
+venv/
+
+# Environment secrets
+.env
+.env.*
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Test / tooling caches
+.pytest_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# IDE
+.idea/
+.vscode/
+*.swp
+.DS_Store

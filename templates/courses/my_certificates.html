@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}我的证书 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">我的证书</h1>
+        <p class="page-subtitle">完成课程所有课时后自动颁发的结业证书。</p>
+    </div>
+
+    {% if certificates %}
+    <div class="grid grid-2">
+        {% for cert in certificates %}
+        <div class="certificate-card">
+            <div class="certificate-icon">🏆</div>
+            <h3 style="margin:0.5rem 0 0.3rem;">{{ cert.course.title }}</h3>
+            <p style="font-size:0.88rem;color:var(--text-secondary);margin:0 0 0.5rem;">
+                授课教师：{{ cert.course.teacher.username }}
+            </p>
+            <div style="font-size:0.82rem;color:var(--text-muted);">
+                证书编号：<strong>{{ cert.certificate_id }}</strong>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.3rem;">
+                颁发时间：{{ cert.issued_at|date:"Y-m-d H:i" }}
+            </div>
+            <a href="{% url 'course_detail' cert.course.id %}" class="btn btn-secondary btn-sm" style="margin-top:0.75rem;">查看课程</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🏆</div>
+        <div class="empty-state-text">你还没有获得任何证书。完成课程所有课时即可自动获得结业证书。</div>
+        <a href="{% url 'my_courses' %}" class="btn btn-primary" style="margin-top:1rem;">去学习</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

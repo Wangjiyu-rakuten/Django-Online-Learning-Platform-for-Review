@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}批改小组任务{% endblock %}
+{% block content %}
+<div class="container container-sm">
+    <div class="page-header">
+        <h1 class="page-title">批改小组任务</h1>
+        <p class="page-subtitle">{{ submission.task.title }} · 提交者：{{ submission.submitted_by.username }}</p>
+    </div>
+    <div class="card" style="margin-bottom:1.5rem;">
+        <h3 style="font-size:0.9rem;margin-bottom:0.5rem;">提交内容</h3>
+        {% if submission.content %}<div style="font-size:0.9rem;color:var(--text-secondary);white-space:pre-wrap;">{{ submission.content }}</div>{% endif %}
+        {% if submission.file %}<p style="margin-top:0.5rem;"><a href="{{ submission.file.url }}">📎 下载提交文件</a></p>{% endif %}
+        <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.5rem;">提交时间：{{ submission.submitted_at|date:"Y-m-d H:i" }}</p>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">保存评分</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

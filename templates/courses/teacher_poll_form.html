@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}创建投票 - {{ course.title }}{% endblock %}
+{% block content %}
+<div class="container container-sm">
+    <div class="page-header">
+        <h1 class="page-title">创建投票/问卷</h1>
+        <p class="page-subtitle">{{ course.title }}</p>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <div class="form-group">
+                <label class="form-label">投票选项</label>
+                <div id="options-container">
+                    <input type="text" name="option_text" class="form-control" placeholder="选项1" style="margin-bottom:0.5rem;">
+                    <input type="text" name="option_text" class="form-control" placeholder="选项2" style="margin-bottom:0.5rem;">
+                    <input type="text" name="option_text" class="form-control" placeholder="选项3" style="margin-bottom:0.5rem;">
+                    <input type="text" name="option_text" class="form-control" placeholder="选项4" style="margin-bottom:0.5rem;">
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="var c=document.getElementById('options-container');var i=document.createElement('input');i.type='text';i.name='option_text';i.className='form-control';i.placeholder='选项'+(c.children.length+1);i.style.marginBottom='0.5rem';c.appendChild(i);">+ 添加选项</button>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:1rem;">创建投票</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

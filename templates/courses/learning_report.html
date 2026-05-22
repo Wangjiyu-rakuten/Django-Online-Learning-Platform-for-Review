@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}学习报告{% endblock %}
+{% block extra_css %}
+<style>
+    .report-section { margin-bottom: 2rem; }
+    .report-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border-color); }
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+    .metric-card { text-align: center; padding: 1rem; background: var(--bg-card); border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+    .metric-val { font-size: 1.5rem; font-weight: 800; color: var(--accent-indigo); }
+    .metric-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
+    .progress-list .pl-item { display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border-color); }
+    .progress-list .pl-item:last-child { border-bottom: none; }
+    .pl-name { flex: 1; font-size: 0.9rem; font-weight: 600; }
+    .pl-bar { width: 200px; height: 8px; background: var(--border-color); border-radius: 4px; overflow: hidden; }
+    .pl-bar-fill { height: 100%; background: var(--gradient-primary); border-radius: 4px; }
+    .pl-pct { font-size: 0.82rem; color: var(--text-muted); width: 45px; text-align: right; }
+    @media(max-width:640px) { .pl-bar { width: 100px; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">个人学习报告</h1>
+        <p class="page-subtitle">{{ request.user.username }} 的学情总览</p>
+    </div>
+
+    <div class="report-section">
+        <div class="report-title">学习概况</div>
+        <div class="metric-grid">
+            <div class="metric-card"><div class="metric-val">{{ enrolled }}</div><div class="metric-label">已选课程</div></div>
+            <div class="metric-card"><div class="metric-val">{{ completed_lessons }}</div><div class="metric-label">已完成课时</div></div>
+            <div class="metric-card"><div class="metric-val">{{ certs }}</div><div class="metric-label">获得证书</div></div>
+            <div class="metric-card"><div class="metric-val">{{ achievements_earned }}</div><div class="metric-label">获得成就</div></div>
+            <div class="metric-card"><div class="metric-val">{{ checkin_count }}</div><div class="metric-label">签到次数</div></div>
+            <div class="metric-card"><div class="metric-val">{{ notes_count }}</div><div class="metric-label">学习笔记</div></div>
+        </div>
+    </div>
+
+    <div class="report-section">
+        <div class="report-title">答题与考试</div>
+        <div class="metric-grid">
+            <div class="metric-card"><div class="metric-val">{{ quiz_count }}</div><div class="metric-label">章节测验</div></div>
+            <div class="metric-card"><div class="metric-val">{{ quiz_avg|floatformat:1 }}</div><div class="metric-label">测验平均分</div></div>
+            <div class="metric-card"><div class="metric-val">{{ quiz_pass_count }}</div><div class="metric-label">测验及格</div></div>
+            <div class="metric-card"><div class="metric-val">{{ assignment_count }}</div><div class="metric-label">提交作业</div></div>
+            <div class="metric-card"><div class="metric-val">{% if assignment_avg %}{{ assignment_avg|floatformat:1 }}{% else %}-{% endif %}</div><div class="metric-label">作业平均分</div></div>
+            <div class="metric-card"><div class="metric-val">{{ exam_count }}</div><div class="metric-label">参加考试</div></div>
+            <div class="metric-card"><div class="metric-val">{% if exam_avg %}{{ exam_avg|floatformat:1 }}{% else %}-{% endif %}</div><div class="metric-label">考试平均分</div></div>
+        </div>
+    </div>
+
+    <div class="report-section">
+        <div class="report-title">互动参与</div>
+        <div class="metric-grid">
+            <div class="metric-card"><div class="metric-val">{{ discussions_count }}</div><div class="metric-label">讨论发帖</div></div>
+            <div class="metric-card"><div class="metric-val">{{ questions_count }}</div><div class="metric-label">课程提问</div></div>
+        </div>
+    </div>
+
+    <div class="report-section">
+        <div class="report-title">近30天学习趋势</div>
+        <div class="card" style="padding:1rem;">
+            <canvas id="trendChart" height="180"></canvas>
+        </div>
+    </div>
+
+    {% if course_progress %}
+    <div class="report-section">
+        <div class="report-title">各课程进度</div>
+        <div class="card progress-list" style="padding:0.5rem 1rem;">
+            {% for cp in course_progress %}
+            <div class="pl-item">
+                <div class="pl-name">{{ cp.title }}</div>
+                <div class="pl-bar"><div class="pl-bar-fill" style="width:{{ cp.percent }}%;"></div></div>
+                <div class="pl-pct">{{ cp.percent }}%</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                label: '完成课时数',
+                data: {{ chart_data|safe }},
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99,102,241,0.1)',
+                fill: true,
+                tension: 0.4,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+</script>
+{% endblock %}

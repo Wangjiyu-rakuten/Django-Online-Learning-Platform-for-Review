@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ poll.title }}{% endblock %}
+{% block extra_css %}
+<style>
+    .poll-bar { height: 24px; background: var(--border-color); border-radius: var(--radius-full); overflow: hidden; margin-top: 0.3rem; }
+    .poll-bar-fill { height: 100%; background: var(--gradient-primary); border-radius: var(--radius-full); transition: width 0.5s ease; display: flex; align-items: center; padding-left: 0.5rem; font-size: 0.75rem; color: #fff; font-weight: 600; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">{{ poll.title }}</h1>
+        <p class="page-subtitle">
+            {{ poll.course.title }} · {{ poll.get_poll_type_display }}
+            {% if poll.is_anonymous %} · 匿名{% endif %}
+            {% if poll.allow_multiple %} · 多选{% endif %}
+            {% if not poll.is_active %}<span class="tag tag-danger" style="margin-left:0.5rem;">已关闭</span>{% endif %}
+        </p>
+    </div>
+    {% if poll.description %}<p style="color:var(--text-secondary);margin-bottom:1.5rem;">{{ poll.description }}</p>{% endif %}
+
+    {% if user_voted or is_teacher or not poll.is_active %}
+        <div class="section">
+            <h2 class="section-title">投票结果（共{{ poll.total_votes }}票）</h2>
+            {% for od in options_data %}
+            <div style="margin-bottom:0.75rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
+                    <span>{{ od.option.text }}</span>
+                    <span style="color:var(--text-muted);">{{ od.count }}票（{{ od.percent }}%）</span>
+                </div>
+                <div class="poll-bar"><div class="poll-bar-fill" style="width:{{ od.percent }}%;">{% if od.percent > 10 %}{{ od.percent }}%{% endif %}</div></div>
+            </div>
+            {% endfor %}
+        </div>
+        {% if is_teacher and poll.is_active %}
+        <form method="post" action="{% url 'teacher_poll_close' poll.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">关闭投票</button>
+        </form>
+        {% endif %}
+    {% elif enrolled and poll.is_active %}
+        <div class="card">
+            <form method="post">
+                {% csrf_token %}
+                {% for od in options_data %}
+                <div style="padding:0.5rem 0;">
+                    {% if poll.allow_multiple %}
+                        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                            <input type="checkbox" name="option" value="{{ od.option.id }}"> {{ od.option.text }}
+                        </label>
+                    {% else %}
+                        <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                            <input type="radio" name="option" value="{{ od.option.id }}" required> {{ od.option.text }}
+                        </label>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary" style="margin-top:1rem;">提交投票</button>
+            </form>
+        </div>
+    {% else %}
+        <p style="color:var(--text-muted);">选课后可以参与投票。</p>
+    {% endif %}
+</div>
+{% endblock %}

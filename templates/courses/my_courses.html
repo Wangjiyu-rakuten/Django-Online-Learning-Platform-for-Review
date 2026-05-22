@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}我的课程 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">我的课程</h1>
+        <p class="page-subtitle">已选课程的学习进度总览。</p>
+    </div>
+
+    {% if courses %}
+        {% for course in courses %}
+        <article class="card" style="margin-bottom:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <div class="card-title">
+                        <a href="{% url 'course_detail' course.id %}" style="color:var(--text-primary);">{{ course.title }}</a>
+                        {% if course.id in favorite_ids %}<span class="tag tag-warning" style="margin-left:0.3rem;">已收藏</span>{% endif %}
+                    </div>
+                    <div class="card-meta" style="margin-top:0.3rem;">
+                        {{ course.teacher.username }}{% if course.category %} · {{ course.category }}{% endif %}
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <a href="{% url 'course_detail' course.id %}" class="btn btn-primary btn-sm">进入课程</a>
+                    {% if course.next_lesson %}
+                        <a href="{% url 'course_detail' course.id %}#lesson-{{ course.next_lesson.id }}" class="btn btn-success btn-sm">继续学习：第 {{ course.next_lesson.order }} 课</a>
+                    {% endif %}
+                    <a href="{% url 'course_task_panel' course.id %}" class="btn btn-secondary btn-sm">任务面板</a>
+                    <a href="{% url 'favorite_toggle' course.id %}?next={% url 'my_courses' %}" class="btn btn-secondary btn-sm">
+                        {% if course.id in favorite_ids %}取消收藏{% else %}收藏{% endif %}
+                    </a>
+                </div>
+            </div>
+            {% if course.total_lessons %}
+            <div style="margin-top:0.75rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--text-secondary);margin-bottom:0.3rem;">
+                    <span>学习进度</span>
+                    <span>{{ course.completed_lessons }}/{{ course.total_lessons }} 课时（{{ course.progress_percent }}%）</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width:{{ course.progress_percent }}%;"></div>
+                </div>
+            </div>
+            {% else %}
+            <div style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted);">暂无课时</div>
+            {% endif %}
+        </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📖</div>
+            <div class="empty-state-text">你还没有选任何课程。<a href="{% url 'course_list' %}">去浏览课程</a></div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

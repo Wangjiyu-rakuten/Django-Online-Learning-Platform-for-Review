@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}数据分析 - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">课程数据分析</h1>
+        <p class="page-subtitle"><a href="{% url 'teacher_course_detail' course.id %}">{{ course.title }}</a></p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_students }}</div>
+            <div class="stat-label">选课人数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ total_lessons_count }}</div>
+            <div class="stat-label">课时总数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{% if assignment_avg %}{{ assignment_avg|floatformat:1 }}{% else %}-{% endif %}</div>
+            <div class="stat-label">作业均分</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{% if exam_avg %}{{ exam_avg|floatformat:1 }}{% else %}-{% endif %}</div>
+            <div class="stat-label">考试均分</div>
+        </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:2rem;">
+        <div class="card">
+            <div class="card-title">近30天课时完成趋势</div>
+            <canvas id="completionChart" style="width:100%;height:250px;"></canvas>
+        </div>
+        <div class="card">
+            <div class="card-title">近30天新增选课趋势</div>
+            <canvas id="enrollChart" style="width:100%;height:250px;"></canvas>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">学生学习进度明细</h2>
+        {% if student_progress %}
+        <div class="card">
+            <table>
+                <thead>
+                    <tr><th>学生</th><th>已完成课时</th><th>总课时</th><th>进度</th></tr>
+                </thead>
+                <tbody>
+                    {% for sp in student_progress %}
+                    <tr>
+                        <td style="font-weight:600;">{{ sp.name }}</td>
+                        <td>{{ sp.completed }}</td>
+                        <td>{{ sp.total }}</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.5rem;">
+                                <div class="progress-bar" style="width:120px;">
+                                    <div class="progress-fill" style="width:{{ sp.percent }}%;"></div>
+                                </div>
+                                <span style="font-size:0.82rem;">{{ sp.percent }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color:var(--text-muted);">暂无学生数据。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+    const labels = {{ chart_labels|safe }};
+    const completions = {{ chart_completions|safe }};
+    const enrollments = {{ chart_enrollments|safe }};
+    const chartOpts = {responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9ca3af',font:{size:10}},grid:{color:'#1f2937'}},y:{beginAtZero:true,ticks:{color:'#9ca3af',stepSize:1},grid:{color:'#1f2937'}}}};
+    new Chart(document.getElementById('completionChart'),{type:'line',data:{labels,datasets:[{data:completions,borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.1)',fill:true,tension:0.3}]},options:chartOpts});
+    new Chart(document.getElementById('enrollChart'),{type:'bar',data:{labels,datasets:[{data:enrollments,backgroundColor:'rgba(236,72,153,0.6)',borderRadius:4}]},options:chartOpts});
+</script>
+{% endblock %}

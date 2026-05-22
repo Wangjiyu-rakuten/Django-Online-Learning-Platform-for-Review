@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} - 课程详情{% endblock %}
+
+{% block extra_css %}
+<style>
+    .star-rating { display: inline-flex; flex-direction: row-reverse; gap: 0.2rem; }
+    .star-rating input { display: none; }
+    .star-rating label { cursor: pointer; font-size: 1.4rem; color: var(--border-light); line-height: 1; transition: var(--transition); }
+    .star-rating label:hover, .star-rating label:hover ~ label, .star-rating input:checked ~ label { color: var(--accent-yellow); }
+    .course-sidebar { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end; }
+    .quick-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .quick-links a { font-size: 0.82rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:2rem;">
+        <div style="flex:1;min-width:280px;">
+            <h1 class="page-title">{{ course.title }}</h1>
+            <p class="page-subtitle" style="margin-top:0.5rem;">{{ course.description|default:"暂无课程介绍。" }}</p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem;">
+                <span class="tag">{{ course.teacher.username }}</span>
+                {% if course.category %}<span class="tag">{{ course.category }}</span>{% endif %}
+                {% if course.level %}<span class="tag">{{ course.get_level_display }}</span>{% endif %}
+                <span class="tag tag-warning">
+                    {% if avg_rating %}{{ avg_rating|floatformat:1 }}/5 · {{ reviews_count }}评{% else %}暂无评分{% endif %}
+                </span>
+                {% if total_lessons %}<span class="tag tag-primary">进度 {{ completed_count }}/{{ total_lessons }}</span>{% endif %}
+                <span class="tag">{{ enrollment_count }}人学习</span>
+                <span class="tag">
+                    {% if course.price and course.price|floatformat:"2" != "0.00" %}¥{{ course.price }}{% else %}免费{% endif %}
+                </span>
+            </div>
+            <div class="quick-links">
+                <a href="{% url 'course_qa_list' course.id %}" class="btn btn-secondary btn-sm">课程问答</a>
+                <a href="{% url 'leaderboard' course.id %}" class="btn btn-secondary btn-sm">排行榜</a>
+                <a href="{% url 'course_resources' course.id %}" class="btn btn-secondary btn-sm">课程资源</a>
+                <a href="{% url 'course_outline' course.id %}" class="btn btn-secondary btn-sm">课程大纲</a>
+                {% if enrolled %}
+                <a href="{% url 'course_task_panel' course.id %}" class="btn btn-secondary btn-sm">任务面板</a>
+                <a href="{% url 'message_compose_to' course.teacher.id %}" class="btn btn-secondary btn-sm">私信教师</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="course-sidebar">
+            {% if enrolled %}
+                <span class="tag tag-success">已选课程</span>
+                {% if next_lesson %}
+                    <a href="#lesson-{{ next_lesson.id }}" class="btn btn-success btn-sm">继续学习：第 {{ next_lesson.order }} 课</a>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'enroll_course' course.id %}" class="btn btn-primary">选这门课</a>
+            {% endif %}
+            <a href="{% url 'favorite_toggle' course.id %}?next={% url 'course_detail' course.id %}" class="btn btn-secondary btn-sm">
+                {% if is_favorite %}取消收藏{% else %}收藏课程{% endif %}
+            </a>
+        </div>
+    </div>
+
+    {% if announcements %}
+    <div class="section">
+        <h2 class="section-title">课程公告</h2>
+        {% for ann in announcements %}
+        <div class="card" style="margin-bottom:0.5rem;{% if ann.is_pinned %}border-left:3px solid var(--accent-yellow);{% endif %}">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:600;">{% if ann.is_pinned %}📌 {% endif %}{{ ann.title }}</span>
+                <span style="font-size:0.78rem;color:var(--text-muted);">{{ ann.created_at|date:"m-d H:i" }}</span>
+            </div>
+            <div style="margin-top:0.35rem;font-size:0.9rem;color:var(--text-secondary);">{{ ann.content|truncatewords:30|linebreaksbr }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="section">
+        <h2 class="section-title">课程回放 / 课时</h2>
+        {% if lessons %}
+            {% for lesson in lessons %}
+            <div class="card" id="lesson-{{ lesson.id }}" style="margin-bottom:0.75rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                    <div>
+                        <span style="font-weight:600;">{{ lesson.order }}. {{ lesson.title }}</span>
+                        {% if lesson.id in completed_lesson_ids %}<span class="tag tag-success" style="margin-left:0.3rem;">已完成</span>{% endif %}
+                        {% if lesson.description %}<div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.2rem;">{{ lesson.description }}</div>{% endif %}
+                    </div>
+                    <div class="btn-group">
+                        {% if enrolled %}
+                            <a href="{% url 'lesson_notes' lesson.id %}" class="btn btn-secondary btn-sm">笔记</a>
+                            {% if lesson.id not in completed_lesson_ids %}
+                                <a href="{% url 'lesson_mark_complete' lesson.id %}" class="btn btn-sm btn-secondary">标记已完成</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+                {% if lesson.video %}
+                <div class="video-container" style="margin-top:0.75rem;">
+                    <video controls><source src="{{ lesson.video.url }}">您的浏览器不支持视频播放。</video>
+                </div>
+                {% endif %}
+                <div style="font-size:0.82rem;margin-top:0.4rem;color:var(--text-muted);">
+                    {% if lesson.attachment %}附件：<a href="{{ lesson.attachment.url }}" target="_blank">下载课件</a>{% else %}无课件附件{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color:var(--text-muted);">暂时还没有上传课程回放。</p>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">作业</h2>
+        {% if assignments %}
+            {% for assignment in assignments %}
+            <div class="card" style="margin-bottom:0.75rem;">
+                <div style="font-weight:600;">{{ assignment.title }}</div>
+                {% if assignment.description %}<div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.2rem;">{{ assignment.description }}</div>{% endif %}
+                <div style="font-size:0.82rem;margin-top:0.4rem;color:var(--text-muted);">
+                    {% if assignment.attachment %}附件：<a href="{{ assignment.attachment.url }}" target="_blank">下载</a> · {% endif %}
+                    {% if assignment.due_date %}截止：{{ assignment.due_date|date:"Y-m-d H:i" }}{% endif %}
+                </div>
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
+                    {% if assignment.can_submit %}
+                        <a href="{% url 'assignment_submit' assignment.id %}" class="btn btn-primary btn-sm">
+                            {% if assignment.user_submission %}重新提交{% else %}提交作业{% endif %}
+                        </a>
+                    {% else %}
+                        <span class="tag {% if assignment.submit_status == '已截止' %}tag-danger{% else %}tag-warning{% endif %}">{{ assignment.submit_status }}</span>
+                    {% endif %}
+                </div>
+                {% if assignment.user_submission %}
+                <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.4rem;padding:0.5rem;background:var(--bg-card);border-radius:var(--radius-sm);">
+                    已提交：{{ assignment.user_submission.submitted_at|date:"Y-m-d H:i" }}
+                    {% if assignment.user_submission.grade %} · 成绩：<strong>{{ assignment.user_submission.grade }}</strong>{% endif %}
+                    {% if assignment.user_submission.feedback %}<br>评语：{{ assignment.user_submission.feedback }}{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color:var(--text-muted);">暂无作业。</p>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">考试</h2>
+        {% if exams %}
+            {% for exam in exams %}
+            <div class="card" style="margin-bottom:0.75rem;">
+                <div style="font-weight:600;">{{ exam.title }}</div>
+                {% if exam.description %}<div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.2rem;">{{ exam.description }}</div>{% endif %}
+                <div style="font-size:0.82rem;margin-top:0.4rem;color:var(--text-muted);">
+                    {% if exam.paper %}试卷：<a href="{{ exam.paper.url }}" target="_blank">下载</a> · {% endif %}
+                    {% if exam.start_time %}开始：{{ exam.start_time|date:"Y-m-d H:i" }} · {% endif %}
+                    {% if exam.end_time %}结束：{{ exam.end_time|date:"Y-m-d H:i" }}{% endif %}
+                </div>
+                <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
+                    {% if exam.can_submit %}
+                        <a href="{% url 'exam_submit' exam.id %}" class="btn btn-primary btn-sm">
+                            {% if exam.user_submission %}重新提交{% else %}进入考试{% endif %}
+                        </a>
+                    {% else %}
+                        <span class="tag {% if exam.submit_status == '未开始' %}tag-warning{% else %}tag-danger{% endif %}">{{ exam.submit_status }}</span>
+                    {% endif %}
+                </div>
+                {% if exam.user_submission %}
+                <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.4rem;padding:0.5rem;background:var(--bg-card);border-radius:var(--radius-sm);">
+                    已提交：{{ exam.user_submission.submitted_at|date:"Y-m-d H:i" }}
+                    {% if exam.user_submission.score %} · 分数：<strong>{{ exam.user_submission.score }}</strong>{% endif %}
+                    {% if exam.user_submission.feedback %}<br>评语：{{ exam.user_submission.feedback }}{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color:var(--text-muted);">暂无考试。</p>
+        {% endif %}
+    </div>
+
+    {% if active_checkins %}
+    <div class="section">
+        <h2 class="section-title">课堂签到</h2>
+        {% for ci in active_checkins %}
+        {% if not ci.is_expired %}
+        <div class="card card-gradient" style="margin-bottom:0.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <span style="font-weight:600;">{{ ci.title }}</span>
+                    <span class="tag tag-success" style="margin-left:0.3rem;">进行中</span>
+                    <span style="font-size:0.82rem;color:var(--text-muted);margin-left:0.3rem;">{{ ci.get_checkin_type_display }} · {{ ci.expire_minutes }}分钟</span>
+                </div>
+                {% if enrolled %}<a href="{% url 'student_checkin' ci.id %}" class="btn btn-primary btn-sm">去签到</a>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if quizzes %}
+    <div class="section">
+        <h2 class="section-title">章节测验</h2>
+        {% for quiz in quizzes %}
+        <div class="card" style="margin-bottom:0.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <span style="font-weight:600;">{{ quiz.title }}</span>
+                    <span class="tag" style="margin-left:0.3rem;">{{ quiz.quiz_questions.count }}题 {% if quiz.time_limit %}· 限时{{ quiz.time_limit }}分{% endif %}</span>
+                </div>
+                {% if enrolled %}<a href="{% url 'student_quiz_take' quiz.id %}" class="btn btn-primary btn-sm">开始答题</a>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if polls %}
+    <div class="section">
+        <h2 class="section-title">投票/问卷</h2>
+        {% for poll in polls %}
+        <div class="card" style="margin-bottom:0.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <span style="font-weight:600;">{{ poll.title }}</span>
+                    <span class="tag tag-primary" style="margin-left:0.3rem;">{{ poll.get_poll_type_display }}</span>
+                </div>
+                <a href="{% url 'poll_detail' poll.id %}" class="btn btn-secondary btn-sm">参与</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if my_groups %}
+    <div class="section">
+        <h2 class="section-title">我的小组</h2>
+        {% for g in my_groups %}
+        <div class="card" style="margin-bottom:0.5rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <span style="font-weight:600;">{{ g.name }}</span>
+                    <span style="font-size:0.82rem;color:var(--text-muted);margin-left:0.3rem;">{{ g.members.count }}人</span>
+                </div>
+                <a href="{% url 'student_group_detail' g.id %}" class="btn btn-secondary btn-sm">进入小组</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if recent_questions %}
+    <div class="section">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 class="section-title" style="border:none;padding:0;">最新问答</h2>
+            <a href="{% url 'course_qa_list' course.id %}" class="btn btn-secondary btn-sm">查看全部</a>
+        </div>
+        {% for q in recent_questions %}
+        <div class="card" style="margin-bottom:0.5rem;">
+            <a href="{% url 'course_qa_detail' q.id %}" style="font-weight:600;font-size:0.9rem;">{{ q.title }}</a>
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem;">
+                {{ q.author.username }} · {{ q.answers.count }}个回答
+                {% if q.is_resolved %}<span class="tag tag-success" style="margin-left:0.3rem;">已解决</span>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="section">
+        <h2 class="section-title">课程评价</h2>
+        {% if enrolled %}
+        <div class="card" style="margin-bottom:1rem;">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="form_type" value="review">
+                <div class="form-group">
+                    <label class="form-label">{{ review_form.rating.label }}</label>
+                    {% with selected_rating=review_form.rating.value %}
+                    <div class="star-rating">
+                        {% for val in "54321" %}
+                        <input type="radio" name="rating" id="rating-{{ val }}" value="{{ val }}" {% if selected_rating == val or selected_rating|stringformat:"s" == val %}checked{% endif %} required>
+                        <label for="rating-{{ val }}" title="{{ val }} 星">&#9733;</label>
+                        {% endfor %}
+                    </div>
+                    {% endwith %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="{{ review_form.comment.id_for_label }}">{{ review_form.comment.label }}</label>
+                    {{ review_form.comment }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">保存评价</button>
+            </form>
+        </div>
+        {% else %}
+        <p style="font-size:0.85rem;color:var(--text-muted);">选课后可以对课程进行评分和评价。</p>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">课程讨论</h2>
+        {% if discussions %}
+            {% for d in discussions %}
+            <div class="discussion-item" style="{% if d.is_pinned %}border-left:3px solid var(--accent-yellow);{% elif d.is_essence %}border-left:3px solid var(--accent-indigo);{% endif %}">
+                <div class="discussion-avatar">{{ d.author.username|first|upper }}</div>
+                <div class="discussion-body">
+                    <div style="display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap;">
+                        <span class="discussion-author">{{ d.author.username }}</span>
+                        {% if d.is_pinned %}<span class="tag tag-warning" style="font-size:0.7rem;">📌 置顶</span>{% endif %}
+                        {% if d.is_essence %}<span class="tag tag-primary" style="font-size:0.7rem;">✨ 精华</span>{% endif %}
+                        <span class="discussion-time">{{ d.created_at|date:"Y-m-d H:i" }}</span>
+                    </div>
+                    <div class="discussion-content">{{ d.content|linebreaksbr }}</div>
+                    <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.3rem;font-size:0.82rem;">
+                        <a href="{% url 'discussion_like' d.id %}" style="color:{% if request.user in d.likes.all %}var(--accent-red){% else %}var(--text-muted){% endif %};">
+                            ♥ {{ d.like_count }}
+                        </a>
+                        {% if course.teacher == request.user %}
+                            <form method="post" action="{% url 'discussion_toggle_pin' d.id %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm" style="font-size:0.72rem;padding:0.1rem 0.4rem;">{% if d.is_pinned %}取消置顶{% else %}置顶{% endif %}</button></form>
+                            <form method="post" action="{% url 'discussion_toggle_essence' d.id %}" style="display:inline;">{% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm" style="font-size:0.72rem;padding:0.1rem 0.4rem;">{% if d.is_essence %}取消精华{% else %}精华{% endif %}</button></form>
+                        {% endif %}
+                    </div>
+                    {% for reply in d.replies.all %}
+                    <div class="discussion-reply" style="margin-top:0.5rem;">
+                        <span class="discussion-author">{{ reply.author.username }}</span>
+                        <span class="discussion-time">{{ reply.created_at|date:"Y-m-d H:i" }}</span>
+                        <div class="discussion-content">{{ reply.content|linebreaksbr }}</div>
+                    </div>
+                    {% endfor %}
+                    {% if enrolled %}
+                    <details style="margin-top:0.5rem;">
+                        <summary style="cursor:pointer;font-size:0.82rem;color:var(--accent-indigo);">回复</summary>
+                        <form method="post" style="margin-top:0.5rem;">
+                            {% csrf_token %}
+                            <input type="hidden" name="form_type" value="discussion">
+                            <input type="hidden" name="parent_id" value="{{ d.id }}">
+                            <textarea name="content" rows="2" placeholder="回复..." style="width:100%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);font-size:0.85rem;resize:vertical;"></textarea>
+                            <button type="submit" class="btn btn-secondary btn-sm" style="margin-top:0.3rem;">回复</button>
+                        </form>
+                    </details>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color:var(--text-muted);">还没有讨论，快来发表第一个问题或想法吧。</p>
+        {% endif %}
+
+        {% if enrolled %}
+        <div class="card" style="margin-top:1rem;">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="form_type" value="discussion">
+                <div class="form-group">{{ discussion_form.content }}</div>
+                <button type="submit" class="btn btn-primary btn-sm">发表讨论</button>
+            </form>
+        </div>
+        {% else %}
+        <p style="font-size:0.85rem;color:var(--text-muted);">选课后可以参与课程讨论。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if enrolled %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('video').forEach(function(video) {
+        const lessonCard = video.closest('[id^="lesson-"]');
+        if (!lessonCard) return;
+        const lessonId = lessonCard.id.replace('lesson-', '');
+        let lastSave = 0;
+        video.addEventListener('timeupdate', function() {
+            const now = Date.now();
+            if (now - lastSave < 15000) return;
+            lastSave = now;
+            const fd = new FormData();
+            fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+            fd.append('current_time', video.currentTime);
+            fd.append('duration', video.duration || 0);
+            fd.append('elapsed', 15);
+            fetch('/lessons/' + lessonId + '/video-progress/', { method: 'POST', body: fd });
+        });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

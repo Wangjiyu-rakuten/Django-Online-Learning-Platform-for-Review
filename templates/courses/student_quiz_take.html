@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} - 答题{% endblock %}
+{% block extra_css %}
+<style>
+    .quiz-q { padding: 1.5rem; margin-bottom: 1rem; }
+    .quiz-q-num { font-weight: 700; font-size: 0.9rem; color: var(--accent-indigo); }
+    .quiz-q-content { font-size: 1rem; margin: 0.5rem 0; line-height: 1.7; }
+    .quiz-option { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; margin-top: 0.35rem; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); }
+    .quiz-option:hover { background: rgba(99,102,241,0.1); }
+    .quiz-option input { accent-color: var(--accent-indigo); }
+    .quiz-option label { cursor: pointer; font-size: 0.92rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">{{ quiz.title }}</h1>
+        <p class="page-subtitle">{{ quiz.course.title }} · {{ questions|length }}题 · 满分{{ quiz.total_points }}分 {% if quiz.time_limit %} · 限时{{ quiz.time_limit }}分钟{% endif %}</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {% for q in questions %}
+        <div class="card quiz-q">
+            <div class="quiz-q-num">
+                <span class="tag tag-primary">{{ q.get_question_type_display }}</span>
+                第{{ q.order }}题（{{ q.points }}分）
+            </div>
+            <div class="quiz-q-content">{{ q.content }}</div>
+            {% if q.question_type == "multiple" %}
+                <div class="quiz-option"><input type="checkbox" name="q_{{ q.id }}" value="A" id="q{{ q.id }}_a"><label for="q{{ q.id }}_a">A. {{ q.option_a }}</label></div>
+                <div class="quiz-option"><input type="checkbox" name="q_{{ q.id }}" value="B" id="q{{ q.id }}_b"><label for="q{{ q.id }}_b">B. {{ q.option_b }}</label></div>
+                {% if q.option_c %}<div class="quiz-option"><input type="checkbox" name="q_{{ q.id }}" value="C" id="q{{ q.id }}_c"><label for="q{{ q.id }}_c">C. {{ q.option_c }}</label></div>{% endif %}
+                {% if q.option_d %}<div class="quiz-option"><input type="checkbox" name="q_{{ q.id }}" value="D" id="q{{ q.id }}_d"><label for="q{{ q.id }}_d">D. {{ q.option_d }}</label></div>{% endif %}
+            {% else %}
+                <div class="quiz-option"><input type="radio" name="q_{{ q.id }}" value="A" id="q{{ q.id }}_a"><label for="q{{ q.id }}_a">A. {{ q.option_a }}</label></div>
+                <div class="quiz-option"><input type="radio" name="q_{{ q.id }}" value="B" id="q{{ q.id }}_b"><label for="q{{ q.id }}_b">B. {{ q.option_b }}</label></div>
+                {% if q.option_c %}<div class="quiz-option"><input type="radio" name="q_{{ q.id }}" value="C" id="q{{ q.id }}_c"><label for="q{{ q.id }}_c">C. {{ q.option_c }}</label></div>{% endif %}
+                {% if q.option_d %}<div class="quiz-option"><input type="radio" name="q_{{ q.id }}" value="D" id="q{{ q.id }}_d"><label for="q{{ q.id }}_d">D. {{ q.option_d }}</label></div>{% endif %}
+            {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-lg btn-block" data-confirm="确认提交答卷？提交后不可修改。">提交答卷</button>
+    </form>
+</div>
+{% endblock %}

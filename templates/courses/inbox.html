@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}站内信箱{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+        <div class="page-header" style="margin:0;">
+            <h1 class="page-title">站内信箱</h1>
+            <p class="page-subtitle">{% if unread_count %}{{ unread_count }} 条未读{% else %}没有未读消息{% endif %}</p>
+        </div>
+        <a href="{% url 'message_compose' %}" class="btn btn-primary">写信</a>
+    </div>
+
+    <div class="filter-bar">
+        <div class="filter-tabs">
+            <a href="?tab=received" class="filter-tab {% if tab == 'received' %}active{% endif %}">收件箱</a>
+            <a href="?tab=sent" class="filter-tab {% if tab == 'sent' %}active{% endif %}">已发送</a>
+        </div>
+    </div>
+
+    {% if messages_list %}
+        {% for msg in messages_list %}
+        <a href="{% url 'message_detail' msg.id %}" style="text-decoration:none;color:inherit;">
+            <div class="card {% if not msg.is_read and tab == 'received' %}card-gradient{% endif %}" style="margin-bottom:0.5rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                    <div>
+                        <span style="font-weight:{% if not msg.is_read and tab == 'received' %}700{% else %}400{% endif %};font-size:0.95rem;">{{ msg.subject }}</span>
+                        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.15rem;">
+                            {% if tab == 'received' %}来自 {{ msg.sender.username }}{% else %}发给 {{ msg.receiver.username }}{% endif %}
+                        </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        {% if not msg.is_read and tab == 'received' %}<span class="tag tag-primary">未读</span>{% endif %}
+                        <span style="font-size:0.78rem;color:var(--text-muted);">{{ msg.created_at|date:"m-d H:i" }}</span>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+
+        {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?tab={{ tab }}&page={{ page_obj.previous_page_number }}">上一页</a>
+            {% endif %}
+            <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?tab={{ tab }}&page={{ page_obj.next_page_number }}">下一页</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">💬</div>
+            <div class="empty-state-text">{% if tab == 'received' %}收件箱为空{% else %}还没有发送过消息{% endif %}</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

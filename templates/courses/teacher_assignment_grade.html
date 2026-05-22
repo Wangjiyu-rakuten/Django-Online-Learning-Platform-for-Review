@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}批改作业 - {{ submission.assignment.title }}{% endblock %}
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">批改作业：{{ submission.assignment.title }}</h1>
+        <p class="page-subtitle">课程：{{ submission.assignment.course.title }} · 学生：{{ submission.student.username }}</p>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+        <div style="font-size:0.88rem;color:var(--text-secondary);">
+            提交时间：{{ submission.submitted_at|date:"Y-m-d H:i" }}
+        </div>
+        {% if submission.file %}
+        <div style="margin-top:0.5rem;">作业文件：<a href="{{ submission.file.url }}" target="_blank">下载查看</a></div>
+        {% endif %}
+        {% if submission.answer_text %}
+        <div style="margin-top:0.5rem;padding:0.75rem;background:var(--bg-card);border-radius:var(--radius-sm);font-size:0.9rem;">
+            {{ submission.answer_text|linebreaksbr }}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="form-card" style="max-width:100%;">
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">保存成绩和评语</button>
+            <a href="{% url 'teacher_assignment_submissions' submission.assignment.id %}" class="btn btn-secondary" style="margin-left:0.5rem;">返回</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

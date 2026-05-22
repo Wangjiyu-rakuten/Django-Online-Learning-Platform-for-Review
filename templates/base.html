@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}在线学习平台{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header class="nav">
+        <a href="{% url 'home' %}" class="nav-brand">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            在线学习平台
+        </a>
+        <button class="nav-toggle" aria-label="Toggle navigation">&#9776;</button>
+        <div class="nav-links">
+            {% if request.user.is_authenticated %}
+                {% with profile=request.user.profile %}
+                    {% if profile.role == 'student' %}
+                        <a href="{% url 'student_dashboard' %}" class="{% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}">控制台</a>
+                        <a href="{% url 'course_list' %}" class="{% if request.resolver_match.url_name == 'course_list' %}active{% endif %}">课程</a>
+                        <a href="{% url 'my_courses' %}" class="{% if request.resolver_match.url_name == 'my_courses' %}active{% endif %}">我的课程</a>
+                        <a href="{% url 'recommended_courses' %}" class="{% if request.resolver_match.url_name == 'recommended_courses' %}active{% endif %}">推荐</a>
+                        <a href="{% url 'course_calendar' %}" class="{% if request.resolver_match.url_name == 'course_calendar' %}active{% endif %}">日历</a>
+                    {% elif profile.role == 'teacher' %}
+                        <a href="{% url 'teacher_dashboard' %}" class="{% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}">控制台</a>
+                        <a href="{% url 'teacher_course_list' %}" class="{% if request.resolver_match.url_name == 'teacher_course_list' %}active{% endif %}">我的课程</a>
+                        <a href="{% url 'course_list' %}" class="{% if request.resolver_match.url_name == 'course_list' %}active{% endif %}">浏览课程</a>
+                    {% endif %}
+                {% endwith %}
+                <a href="{% url 'notifications' %}" class="{% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">
+                    通知{% if global_unread_notifications %}<span class="badge-count">{{ global_unread_notifications }}</span>{% endif %}
+                </a>
+                <div class="nav-dropdown">
+                    <div class="nav-avatar" tabindex="0">{{ request.user.username|first|upper }}</div>
+                    <div class="nav-dropdown-content">
+                        <a href="{% url 'account_settings' %}">账户设置</a>
+                        <a href="{% url 'learning_history' %}">学习记录</a>
+                        <a href="{% url 'inbox' %}">私信{% if global_unread_messages %} <span class="badge-count">{{ global_unread_messages }}</span>{% endif %}</a>
+                        {% if profile.role == 'student' %}
+                        <a href="{% url 'my_certificates' %}">我的证书</a>
+                        <a href="{% url 'achievements' %}">成就勋章</a>
+                        <a href="{% url 'study_plans' %}">学习计划</a>
+                        <a href="{% url 'my_notes' %}">我的笔记</a>
+                        <a href="{% url 'wrong_questions' %}">错题本</a>
+                        <a href="{% url 'learning_report' %}">学习报告</a>
+                        <a href="{% url 'study_duration_ranking' %}">学习排行</a>
+                        {% endif %}
+                        <a href="{% url 'logout' %}">退出登录</a>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{% url 'student_login' %}">学生登录</a>
+                <a href="{% url 'teacher_login' %}">教师登录</a>
+                <a href="{% url 'signup' %}" class="btn btn-primary btn-sm">注册</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer">
+        <p>&copy; 2026 在线学习平台 · 基于 Django 构建 · 毕业设计项目</p>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

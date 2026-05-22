@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}教师工作台 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">教师工作台</h1>
+        <p class="page-subtitle">{{ request.user.username }}，这是你的教学概览。</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ courses_count }}</div>
+            <div class="stat-label">已创建课程</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ students_count }}</div>
+            <div class="stat-label">覆盖学生数</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ pending_assignments }}</div>
+            <div class="stat-label">待批改作业</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ pending_exams }}</div>
+            <div class="stat-label">待评分考试</div>
+        </div>
+        {% if avg_course_rating %}
+        <div class="stat-card">
+            <div class="stat-value">{{ avg_course_rating|floatformat:1 }}</div>
+            <div class="stat-label">课程平均评分</div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if chart_course_names %}
+    <div class="card" style="margin-bottom:2rem;padding:1.5rem;">
+        <h3 style="margin:0 0 1rem;font-size:1rem;">各课程选课人数</h3>
+        <canvas id="enrollChart" height="120"></canvas>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-3" style="margin-bottom:2rem;">
+        <a href="{% url 'teacher_course_list' %}" class="card" style="text-decoration:none;color:var(--text-primary);">
+            <div class="card-title">📚 课程管理</div>
+            <p class="card-desc">创建/编辑课程与课时</p>
+        </a>
+        <a href="{% url 'teacher_course_create' %}" class="card" style="text-decoration:none;color:var(--text-primary);">
+            <div class="card-title">➕ 创建新课程</div>
+            <p class="card-desc">开始一门新的课程</p>
+        </a>
+        <a href="{% url 'notifications' %}" class="card" style="text-decoration:none;color:var(--text-primary);">
+            <div class="card-title">🔔 通知中心</div>
+            <p class="card-desc">查看系统与学生相关提醒</p>
+        </a>
+    </div>
+
+    <div class="grid grid-2">
+        {% if recent_courses %}
+        <div class="section">
+            <h2 class="section-title">最近创建课程</h2>
+            {% for c in recent_courses %}
+            <div style="padding:0.5rem 0;border-bottom:1px solid var(--border-color);">
+                <a href="{% url 'teacher_course_detail' c.id %}" style="font-size:0.9rem;">{{ c.title }}</a>
+                <span style="font-size:0.78rem;color:var(--text-muted);margin-left:0.5rem;">{{ c.created_at|date:"Y-m-d" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if recent_pending_assignments %}
+        <div class="section">
+            <h2 class="section-title">待批改作业（最近）</h2>
+            {% for s in recent_pending_assignments %}
+            <div style="padding:0.5rem 0;border-bottom:1px solid var(--border-color);font-size:0.88rem;">
+                <span style="font-weight:600;">{{ s.student.username }}</span>
+                <span style="color:var(--text-secondary);">· {{ s.assignment.title }}</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);margin-left:0.5rem;">{{ s.submitted_at|date:"Y-m-d H:i" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if recent_pending_exams %}
+        <div class="section">
+            <h2 class="section-title">待评分考试（最近）</h2>
+            {% for s in recent_pending_exams %}
+            <div style="padding:0.5rem 0;border-bottom:1px solid var(--border-color);font-size:0.88rem;">
+                <span style="font-weight:600;">{{ s.student.username }}</span>
+                <span style="color:var(--text-secondary);">· {{ s.exam.title }}</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);margin-left:0.5rem;">{{ s.submitted_at|date:"Y-m-d H:i" }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if best_course %}
+        <div class="section">
+            <h2 class="section-title">评分最高课程</h2>
+            <div style="padding:0.5rem 0;">
+                <a href="{% url 'teacher_course_detail' best_course.id %}" style="font-size:0.9rem;">{{ best_course.title }}</a>
+                {% if best_course.avg_rating %}
+                <span class="tag tag-warning" style="margin-left:0.5rem;">{{ best_course.avg_rating|floatformat:1 }} 分</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if chart_course_names %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+    var ctx = document.getElementById('enrollChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_course_names|safe }},
+            datasets: [{
+                label: '选课人数',
+                data: {{ chart_enrollment_counts|safe }},
+                backgroundColor: 'rgba(236, 72, 153, 0.6)',
+                borderColor: 'rgba(236, 72, 153, 1)',
+                borderWidth: 1,
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            indexAxis: 'y',
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { beginAtZero: true, ticks: { stepSize: 1, color: '#9ca3af' }, grid: { color: '#1f2937' } },
+                y: { ticks: { color: '#9ca3af' }, grid: { display: false } }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

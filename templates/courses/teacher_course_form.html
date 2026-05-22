@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title|default:"创建课程" }} - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">{{ page_title|default:"创建课程" }}</h1>
+    </div>
+
+    <div class="form-card" style="max-width:100%;">
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">保存课程</button>
+            <a href="{% url 'teacher_course_list' %}" class="btn btn-secondary" style="margin-left:0.5rem;">取消</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

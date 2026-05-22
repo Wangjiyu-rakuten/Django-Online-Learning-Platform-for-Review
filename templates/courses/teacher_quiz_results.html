@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}测验结果 - {{ quiz.title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">测验结果</h1>
+        <p class="page-subtitle">{{ quiz.course.title }} · {{ quiz.title }}</p>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">{{ attempts|length }}</div><div class="stat-label">参与人数</div></div>
+        <div class="stat-card"><div class="stat-value">{% if avg_score %}{{ avg_score|floatformat:1 }}{% else %}-{% endif %}</div><div class="stat-label">平均分</div></div>
+        <div class="stat-card"><div class="stat-value">{{ pass_count }}</div><div class="stat-label">及格人数</div></div>
+    </div>
+    {% if attempts %}
+    <div class="card"><table>
+        <thead><tr><th>学生</th><th>得分</th><th>总分</th><th>是否及格</th><th>完成时间</th></tr></thead>
+        <tbody>
+            {% for a in attempts %}
+            <tr>
+                <td style="font-weight:600;">{{ a.student.username }}</td>
+                <td>{{ a.score }}</td>
+                <td>{{ a.total }}</td>
+                <td>{% if a.passed %}<span class="tag tag-success">及格</span>{% else %}<span class="tag tag-danger">不及格</span>{% endif %}</td>
+                <td style="color:var(--text-muted);">{{ a.finished_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+    {% else %}<p style="color:var(--text-muted);">暂无答题记录。</p>{% endif %}
+</div>
+{% endblock %}

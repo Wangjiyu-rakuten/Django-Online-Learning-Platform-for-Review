@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}签到详情 - {{ checkin.title }}{% endblock %}
+{% block content %}
+<div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+        <div class="page-header" style="margin:0;">
+            <h1 class="page-title">{{ checkin.title }}</h1>
+            <p class="page-subtitle">{{ checkin.course.title }} · {{ checkin.get_checkin_type_display }} · {{ checkin.expire_minutes }}分钟有效</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+            {% if checkin.is_active and not checkin.is_expired %}
+                <span class="tag tag-success">进行中</span>
+                {% if checkin.checkin_type == "code" %}<span class="tag tag-primary">口令：{{ checkin.code }}</span>{% endif %}
+                <form method="post" action="{% url 'teacher_checkin_close' checkin.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">结束签到</button>
+                </form>
+            {% else %}
+                <span class="tag tag-danger">已结束</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">{{ enrolled_count }}</div><div class="stat-label">应签人数</div></div>
+        <div class="stat-card"><div class="stat-value">{{ checked_count }}</div><div class="stat-label">已签人数</div></div>
+        <div class="stat-card"><div class="stat-value">{{ absent_count }}</div><div class="stat-label">未签人数</div></div>
+    </div>
+    <div class="section">
+        <h2 class="section-title">签到记录</h2>
+        {% if records %}
+        <div class="card"><table>
+            <thead><tr><th>学生</th><th>签到时间</th></tr></thead>
+            <tbody>
+                {% for r in records %}
+                <tr><td>{{ r.student.username }}</td><td style="color:var(--text-muted);">{{ r.checked_at|date:"H:i:s" }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table></div>
+        {% else %}<p style="color:var(--text-muted);">暂无签到记录。</p>{% endif %}
+    </div>
+</div>
+{% endblock %}

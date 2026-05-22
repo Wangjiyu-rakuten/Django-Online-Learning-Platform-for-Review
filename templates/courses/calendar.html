@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}学习日历{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cal-event { padding: 0.6rem 1rem; border-left: 3px solid var(--accent-indigo); margin-bottom: 0.5rem; background: var(--bg-secondary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    .cal-event.type-assignment { border-left-color: var(--accent-yellow); }
+    .cal-event.type-exam { border-left-color: var(--accent-red); }
+    .cal-event.type-live { border-left-color: var(--accent-green); }
+    .cal-date-group { margin-bottom: 1.5rem; }
+    .cal-date-label { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.5rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border-color); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">学习日历</h1>
+        <p class="page-subtitle">查看即将到来的作业截止、考试和课程活动。</p>
+    </div>
+
+    {% if events %}
+        {% regroup events by date as date_list %}
+        {% for group in date_list %}
+        <div class="cal-date-group">
+            <div class="cal-date-label">{{ group.grouper }}</div>
+            {% for event in group.list %}
+            <div class="cal-event type-{{ event.type }}">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.3rem;">
+                    <div>
+                        <span style="font-weight:600;font-size:0.9rem;">{{ event.title }}</span>
+                        <span style="font-size:0.82rem;color:var(--text-muted);margin-left:0.5rem;">{{ event.course }}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span class="tag {% if event.type == 'assignment' %}tag-warning{% elif event.type == 'exam' %}tag-danger{% else %}tag-primary{% endif %}">
+                            {% if event.type == 'assignment' %}作业{% elif event.type == 'exam' %}考试{% elif event.type == 'live' %}直播{% else %}活动{% endif %}
+                        </span>
+                        <span style="font-size:0.82rem;color:var(--text-muted);">{{ event.time }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📅</div>
+            <div class="empty-state-text">暂无日程安排，选修一些课程后将会在这里看到相关活动。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

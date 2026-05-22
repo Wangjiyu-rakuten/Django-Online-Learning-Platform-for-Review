@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}我的笔记{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">我的笔记</h1>
+        <p class="page-subtitle">共 {{ notes|length }} 条笔记</p>
+    </div>
+
+    {% if notes %}
+        {% for note in notes %}
+        <div class="card" style="margin-bottom:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <a href="{% url 'lesson_notes' note.lesson.id %}" style="font-weight:600;font-size:0.95rem;">{{ note.lesson.title }}</a>
+                    <div style="font-size:0.82rem;color:var(--text-muted);">
+                        {{ note.lesson.course.title }} · {{ note.updated_at|date:"Y-m-d H:i" }}
+                        {% if note.is_public %}<span class="tag tag-success" style="margin-left:0.3rem;">公开</span>{% else %}<span class="tag" style="margin-left:0.3rem;">私密</span>{% endif %}
+                    </div>
+                </div>
+                <a href="{% url 'lesson_notes' note.lesson.id %}" class="btn btn-secondary btn-sm">编辑</a>
+            </div>
+            <div style="margin-top:0.5rem;font-size:0.9rem;color:var(--text-secondary);line-height:1.6;">
+                {{ note.content|truncatewords:50|linebreaksbr }}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📒</div>
+            <div class="empty-state-text">还没有笔记，去课程中学习并记录笔记吧。</div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

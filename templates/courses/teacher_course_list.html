@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}教师课程管理 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+        <div>
+            <h1 class="page-title">教师课程管理</h1>
+            <p class="page-subtitle">管理你创建的所有课程。</p>
+        </div>
+        <a href="{% url 'teacher_course_create' %}" class="btn btn-primary">+ 创建新课程</a>
+    </div>
+
+    {% if courses %}
+        {% for course in courses %}
+        <article class="card" style="margin-bottom:1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;">
+                <div>
+                    <div class="card-title">{{ course.title }}</div>
+                    <p class="card-desc">{{ course.description|truncatewords:25|default:"暂无简介" }}</p>
+                </div>
+                <div style="text-align:right;">
+                    <span class="tag {% if course.is_published %}tag-success{% else %}tag-warning{% endif %}">
+                        {% if course.is_published %}已上架{% else %}未上架{% endif %}
+                    </span>
+                    <div class="card-meta">{{ course.created_at|date:"Y-m-d" }}</div>
+                </div>
+            </div>
+            <div class="btn-group" style="margin-top:0.75rem;">
+                <a href="{% url 'teacher_course_detail' course.id %}" class="btn btn-primary btn-sm">进入管理</a>
+                <a href="{% url 'teacher_course_edit' course.id %}" class="btn btn-secondary btn-sm">编辑</a>
+            </div>
+        </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📚</div>
+            <div class="empty-state-text">你还没有创建任何课程，点击上方"创建新课程"开始吧。</div>
+        </div>
+    {% endif %}
+
+    {% if page_obj and page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">上一页</a>{% endif %}
+        <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">下一页</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

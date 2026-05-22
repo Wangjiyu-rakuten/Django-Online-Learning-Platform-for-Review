@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}学习记录 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;">
+        <div>
+            <h1 class="page-title">学习记录</h1>
+            <p class="page-subtitle">你的课时完成、作业提交与考试记录。</p>
+        </div>
+        <a href="{% url 'learning_history_export_csv' %}?kind={{ history_type }}&start={{ start_date }}&end={{ end_date }}" class="btn btn-secondary btn-sm">导出 CSV</a>
+    </div>
+
+    <div class="filter-bar">
+        <form method="get" style="display:inline-flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:0.85rem;color:var(--text-secondary);">类型：</span>
+            <select name="kind" class="form-control" style="width:auto;">
+                <option value="all" {% if history_type == "all" %}selected{% endif %}>全部</option>
+                <option value="lesson" {% if history_type == "lesson" %}selected{% endif %}>课时</option>
+                <option value="assignment" {% if history_type == "assignment" %}selected{% endif %}>作业</option>
+                <option value="exam" {% if history_type == "exam" %}selected{% endif %}>考试</option>
+            </select>
+            <span style="font-size:0.85rem;color:var(--text-secondary);">开始：</span>
+            <input type="date" name="start" value="{{ start_date }}" class="form-control" style="width:auto;">
+            <span style="font-size:0.85rem;color:var(--text-secondary);">结束：</span>
+            <input type="date" name="end" value="{{ end_date }}" class="form-control" style="width:auto;">
+            <button type="submit" class="btn btn-secondary btn-sm">筛选</button>
+        </form>
+    </div>
+
+    {% if lesson_history %}
+    <div class="section">
+        <h2 class="section-title">课时完成记录</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>课程</th><th>课时</th><th>完成时间</th></tr></thead>
+                <tbody>
+                {% for p in lesson_history %}
+                <tr>
+                    <td><a href="{% url 'course_detail' p.lesson.course.id %}">{{ p.lesson.course.title }}</a></td>
+                    <td>第 {{ p.lesson.order }} 课：{{ p.lesson.title }}</td>
+                    <td style="color:var(--text-muted);">{{ p.completed_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% elif history_type == "all" or history_type == "lesson" %}
+    <div class="section">
+        <h2 class="section-title">课时完成记录</h2>
+        <p style="color:var(--text-muted);font-size:0.88rem;">还没有完成任何课时。</p>
+    </div>
+    {% endif %}
+
+    {% if assignment_history %}
+    <div class="section">
+        <h2 class="section-title">作业提交记录</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>课程</th><th>作业</th><th>提交时间</th><th>成绩</th></tr></thead>
+                <tbody>
+                {% for s in assignment_history %}
+                <tr>
+                    <td><a href="{% url 'course_detail' s.assignment.course.id %}">{{ s.assignment.course.title }}</a></td>
+                    <td>{{ s.assignment.title }}</td>
+                    <td style="color:var(--text-muted);">{{ s.submitted_at|date:"Y-m-d H:i" }}</td>
+                    <td>{% if s.grade %}<span class="tag tag-success">{{ s.grade }}</span>{% else %}<span class="tag">待批改</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% elif history_type == "all" or history_type == "assignment" %}
+    <div class="section">
+        <h2 class="section-title">作业提交记录</h2>
+        <p style="color:var(--text-muted);font-size:0.88rem;">还没有提交任何作业。</p>
+    </div>
+    {% endif %}
+
+    {% if exam_history %}
+    <div class="section">
+        <h2 class="section-title">考试提交记录</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>课程</th><th>考试</th><th>提交时间</th><th>分数</th></tr></thead>
+                <tbody>
+                {% for s in exam_history %}
+                <tr>
+                    <td><a href="{% url 'course_detail' s.exam.course.id %}">{{ s.exam.course.title }}</a></td>
+                    <td>{{ s.exam.title }}</td>
+                    <td style="color:var(--text-muted);">{{ s.submitted_at|date:"Y-m-d H:i" }}</td>
+                    <td>{% if s.score %}<span class="tag tag-success">{{ s.score }}</span>{% else %}<span class="tag">待评分</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% elif history_type == "all" or history_type == "exam" %}
+    <div class="section">
+        <h2 class="section-title">考试提交记录</h2>
+        <p style="color:var(--text-muted);font-size:0.88rem;">还没有参加任何考试。</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

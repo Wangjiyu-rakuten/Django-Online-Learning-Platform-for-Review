@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}测验结果{% endblock %}
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <h1 class="page-title">测验结果</h1>
+        <p class="page-subtitle">{{ attempt.quiz.course.title }} · {{ attempt.quiz.title }}</p>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value">{{ attempt.score }}</div><div class="stat-label">得分</div></div>
+        <div class="stat-card"><div class="stat-value">{{ attempt.total }}</div><div class="stat-label">满分</div></div>
+        <div class="stat-card">
+            <div class="stat-value">{% if attempt.passed %}✅{% else %}❌{% endif %}</div>
+            <div class="stat-label">{% if attempt.passed %}及格{% else %}不及格{% endif %}</div>
+        </div>
+    </div>
+    <div class="section">
+        <h2 class="section-title">答题详情</h2>
+        {% for ar in answers %}
+        <div class="card" style="margin-bottom:0.5rem;{% if ar.is_correct %}border-left:3px solid var(--accent-green);{% else %}border-left:3px solid var(--accent-red);{% endif %}">
+            <div style="font-weight:600;font-size:0.9rem;">
+                <span class="tag {% if ar.is_correct %}tag-success{% else %}tag-danger{% endif %}">{% if ar.is_correct %}正确{% else %}错误{% endif %}</span>
+                第{{ ar.question.order }}题（{{ ar.question.points }}分）
+            </div>
+            <div style="margin-top:0.3rem;font-size:0.92rem;">{{ ar.question.content }}</div>
+            <div style="margin-top:0.4rem;font-size:0.85rem;">
+                <span style="color:var(--text-secondary);">你的答案：<strong>{{ ar.user_answer|default:"未作答" }}</strong></span>
+                {% if not ar.is_correct %} · <span style="color:var(--accent-green);">正确答案：<strong>{{ ar.question.correct_answer }}</strong></span>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <a href="{% url 'course_detail' attempt.quiz.course.id %}" class="btn btn-secondary">返回课程</a>
+</div>
+{% endblock %}

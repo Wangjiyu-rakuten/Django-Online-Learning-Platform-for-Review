@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}学生中心 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">学生学习中心</h1>
+        <p class="page-subtitle">{{ request.user.username }}，这是你的学习概览。</p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ enrolled_courses }}</div>
+            <div class="stat-label">已报名课程</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ completed_lessons }}</div>
+            <div class="stat-label">已完成课时</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ favorite_courses }}</div>
+            <div class="stat-label">收藏课程</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ certificates_count }}</div>
+            <div class="stat-label">获得证书</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ unread_notifications }}</div>
+            <div class="stat-label">未读通知</div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:2rem;padding:1.5rem;">
+        <h3 style="margin:0 0 1rem;font-size:1rem;">最近 7 天学习活动</h3>
+        <canvas id="activityChart" height="120"></canvas>
+    </div>
+
+    <div class="grid grid-3" style="margin-bottom:2rem;">
+        <a href="{% url 'course_list' %}" class="card" style="text-decoration:none;color:var(--text-primary);">
+            <div class="card-title">📚 课程列表</div>
+            <p class="card-desc">浏览并加入感兴趣的课程</p>
+        </a>
+        <a href="{% url 'my_courses' %}" class="card" style="text-decoration:none;color:var(--text-primary);">
+            <div class="card-title">📖 我的课程</div>
+            <p class="card-desc">查看已选课程与学习进度</p>
+        </a>
+        <a href="{% url 'my_certificates' %}" class="card" style="text-decoration:none;color:var(--text-primary);">
+            <div class="card-title">🏆 我的证书</div>
+            <p class="card-desc">查看已获得的结业证书</p>
+        </a>
+    </div>
+
+    {% if recent_notifications %}
+    <div class="section">
+        <h2 class="section-title">最近提醒</h2>
+        {% for n in recent_notifications %}
+        <div class="notification-item {% if not n.is_read %}unread{% endif %}">
+            <div class="notification-dot {% if n.is_read %}read{% endif %}"></div>
+            <div style="flex:1;">
+                <div style="font-size:0.9rem;font-weight:600;">
+                    {% if n.link %}<a href="{{ n.link }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}
+                </div>
+                {% if n.message %}<div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.2rem;">{{ n.message }}</div>{% endif %}
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.2rem;">{{ n.created_at|date:"Y-m-d H:i" }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid grid-2">
+        {% if recent_enrolled_courses %}
+        <div class="section">
+            <h2 class="section-title">最近在学</h2>
+            {% for c in recent_enrolled_courses %}
+            <div style="padding:0.5rem 0;border-bottom:1px solid var(--border-color);">
+                <a href="{% url 'course_detail' c.id %}" style="font-size:0.9rem;">{{ c.title }}</a>
+                <span style="font-size:0.78rem;color:var(--text-muted);margin-left:0.5rem;">{{ c.teacher.username }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if recent_favorite_courses %}
+        <div class="section">
+            <h2 class="section-title">最近收藏</h2>
+            {% for c in recent_favorite_courses %}
+            <div style="padding:0.5rem 0;border-bottom:1px solid var(--border-color);">
+                <a href="{% url 'course_detail' c.id %}" style="font-size:0.9rem;">{{ c.title }}</a>
+                <span style="font-size:0.78rem;color:var(--text-muted);margin-left:0.5rem;">{{ c.teacher.username }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+    var ctx = document.getElementById('activityChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                label: '完成课时数',
+                data: {{ chart_data|safe }},
+                backgroundColor: 'rgba(99, 102, 241, 0.6)',
+                borderColor: 'rgba(99, 102, 241, 1)',
+                borderWidth: 1,
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1, color: '#9ca3af' }, grid: { color: '#1f2937' } },
+                x: { ticks: { color: '#9ca3af' }, grid: { display: false } }
+            }
+        }
+    });
+</script>
+{% endblock %}

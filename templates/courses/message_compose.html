@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}写信{% endblock %}
+
+{% block content %}
+<div class="container container-sm">
+    <div class="page-header">
+        <h1 class="page-title">写信</h1>
+    </div>
+    <div class="form-card" style="max-width:100%;">
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label class="form-label">收件人</label>
+                {% if receiver %}
+                    <input type="text" class="form-control" value="{{ receiver.username }}" disabled>
+                    <input type="hidden" name="receiver_username" value="{{ receiver.username }}">
+                {% else %}
+                    <input type="text" name="receiver_username" class="form-control" placeholder="输入用户名" required>
+                {% endif %}
+            </div>
+            {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                {% endif %}
+            </div>
+            {% endfor %}
+            <div class="btn-group" style="margin-top:1.5rem;">
+                <button type="submit" class="btn btn-primary">发送</button>
+                <a href="{% url 'inbox' %}" class="btn btn-secondary">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

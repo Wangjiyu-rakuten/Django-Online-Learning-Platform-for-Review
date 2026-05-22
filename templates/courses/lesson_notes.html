@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}学习笔记 - {{ lesson.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">学习笔记</h1>
+        <p class="page-subtitle">
+            <a href="{% url 'course_detail' lesson.course.id %}">{{ lesson.course.title }}</a> &rsaquo;
+            {{ lesson.order }}. {{ lesson.title }}
+        </p>
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">我的笔记</h2>
+        <div class="card">
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-sm">保存笔记</button>
+            </form>
+        </div>
+    </div>
+
+    {% if public_notes %}
+    <div class="section">
+        <h2 class="section-title">其他同学的公开笔记</h2>
+        {% for note in public_notes %}
+        <div class="card" style="margin-bottom:0.75rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <span style="font-weight:600;font-size:0.9rem;">{{ note.student.username }}</span>
+                <span style="font-size:0.78rem;color:var(--text-muted);">{{ note.updated_at|date:"Y-m-d H:i" }}</span>
+            </div>
+            <div style="font-size:0.9rem;color:var(--text-secondary);line-height:1.7;">{{ note.content|linebreaksbr }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div style="margin-top:1.5rem;">
+        <a href="{% url 'course_detail' lesson.course.id %}" class="btn btn-secondary btn-sm">返回课程</a>
+        <a href="{% url 'my_notes' %}" class="btn btn-secondary btn-sm">查看所有笔记</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}通知中心 - 在线学习平台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">通知中心</h1>
+        <p class="page-subtitle">查看作业、考试和系统的所有通知。</p>
+    </div>
+
+    <div class="filter-bar">
+        <form method="get" style="display:inline-flex;gap:0.5rem;align-items:center;">
+            <span style="font-size:0.85rem;color:var(--text-secondary);">类型：</span>
+            <select name="type" class="form-control" style="width:auto;">
+                <option value="all" {% if filter_type == "all" %}selected{% endif %}>全部</option>
+                <option value="assignment" {% if filter_type == "assignment" %}selected{% endif %}>作业</option>
+                <option value="exam" {% if filter_type == "exam" %}selected{% endif %}>考试</option>
+                <option value="system" {% if filter_type == "system" %}selected{% endif %}>系统</option>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm">筛选</button>
+        </form>
+        <form method="post" style="display:inline-flex;margin-left:auto;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="mark_all_read">
+            <button type="submit" class="btn btn-sm btn-secondary">全部标记已读</button>
+        </form>
+    </div>
+
+    {% if notifications %}
+    <div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:1rem;">
+        共 {{ page_obj.paginator.count }} 条通知
+    </div>
+    <div class="card" style="padding:0;overflow:hidden;">
+        {% for n in notifications %}
+        <div class="notification-item {% if not n.is_read %}unread{% endif %}">
+            <div class="notification-dot {% if n.is_read %}read{% endif %}"></div>
+            <div style="flex:1;">
+                <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                    {% if "作业" in n.title or "考试" in n.title or "即将" in n.title %}
+                        <span class="tag tag-danger">重要</span>
+                    {% else %}
+                        <span class="tag">普通</span>
+                    {% endif %}
+                    <span style="font-size:0.9rem;font-weight:600;">
+                        {% if n.link %}<a href="{{ n.link }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}
+                    </span>
+                </div>
+                {% if n.message %}<p style="font-size:0.82rem;color:var(--text-secondary);margin:0.3rem 0 0;">{{ n.message }}</p>{% endif %}
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem;">
+                    {{ n.created_at|date:"Y-m-d H:i" }} · {% if n.is_read %}已读{% else %}未读{% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&type={{ filter_type }}">上一页</a>
+        {% endif %}
+        <span class="current">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&type={{ filter_type }}">下一页</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">🔔</div>
+        <div class="empty-state-text">暂时还没有任何通知。</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

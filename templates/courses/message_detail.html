@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ msg.subject }} - 私信{% endblock %}
+
+{% block content %}
+<div class="container container-md">
+    <div class="page-header">
+        <p class="page-subtitle"><a href="{% url 'inbox' %}">返回信箱</a></p>
+        <h1 class="page-title" style="font-size:1.3rem;">{{ msg.subject }}</h1>
+    </div>
+
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border-color);">
+            <div>
+                <span style="font-weight:600;">{{ msg.sender.username }}</span>
+                <span style="color:var(--text-muted);font-size:0.85rem;"> → {{ msg.receiver.username }}</span>
+            </div>
+            <span style="font-size:0.82rem;color:var(--text-muted);">{{ msg.created_at|date:"Y-m-d H:i" }}</span>
+        </div>
+        <div style="font-size:0.95rem;line-height:1.8;color:var(--text-secondary);">{{ msg.content|linebreaksbr }}</div>
+    </div>
+
+    <div class="btn-group" style="margin-top:1.5rem;">
+        {% if msg.sender != request.user %}
+            <a href="{% url 'message_compose_to' msg.sender.id %}" class="btn btn-primary btn-sm">回复</a>
+        {% endif %}
+        <a href="{% url 'inbox' %}" class="btn btn-secondary btn-sm">返回信箱</a>
+    </div>
+</div>
+{% endblock %}

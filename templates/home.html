@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}在线学习平台 - 首页{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero { text-align: center; padding: 3rem 0 2rem; }
+    .hero h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; margin-bottom: 1rem; }
+    .hero p { max-width: 600px; margin: 0 auto 2rem; line-height: 1.8; color: var(--text-secondary); }
+    .platform-stats { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin: 2rem 0; }
+    .platform-stat { text-align: center; }
+    .platform-stat .num { font-size: 2rem; font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .platform-stat .label { font-size: 0.82rem; color: var(--text-muted); }
+    .course-card-cover { height: 140px; background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(236,72,153,0.15)); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+    .course-card-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .course-card { padding: 0; overflow: hidden; }
+    .course-card-body { padding: 1rem 1.25rem; }
+    .course-card-teacher { font-size: 0.8rem; color: var(--text-muted); }
+    .course-card-rating { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.82rem; color: var(--accent-yellow); }
+    .course-card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; }
+    .course-card-price { font-weight: 700; font-size: 0.9rem; }
+    .course-card-enroll { font-size: 0.78rem; color: var(--text-muted); }
+    .feature-grid { margin-top: 3rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% if request.user.is_authenticated %}
+    <div class="hero">
+        <h1>欢迎回来，{{ request.user.username }}</h1>
+        <p>继续你的学习之旅，或发现新的精品课程内容。</p>
+        <div class="btn-group" style="justify-content:center;">
+            {% with profile=request.user.profile %}
+                {% if profile.role == 'student' %}
+                    <a href="{% url 'student_dashboard' %}" class="btn btn-primary btn-lg">进入学生中心</a>
+                    <a href="{% url 'course_list' %}" class="btn btn-secondary btn-lg">浏览所有课程</a>
+                {% elif profile.role == 'teacher' %}
+                    <a href="{% url 'teacher_dashboard' %}" class="btn btn-primary btn-lg">进入教师中心</a>
+                    <a href="{% url 'teacher_course_list' %}" class="btn btn-secondary btn-lg">管理课程</a>
+                {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+    {% else %}
+    <div class="hero">
+        <h1>开启你的在线学习之旅</h1>
+        <p>一个功能完善的在线学习平台，支持课程管理、视频回放、作业考试、学习笔记、问答互动、成就系统等丰富功能。立即注册，开始学习。</p>
+        <div class="btn-group" style="justify-content:center;">
+            <a href="{% url 'signup' %}" class="btn btn-primary btn-lg">立即注册</a>
+            <a href="{% url 'student_login' %}" class="btn btn-secondary btn-lg">学生登录</a>
+            <a href="{% url 'teacher_login' %}" class="btn btn-secondary btn-lg">教师登录</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="platform-stats">
+        <div class="platform-stat"><div class="num">{{ total_courses }}</div><div class="label">精品课程</div></div>
+        <div class="platform-stat"><div class="num">{{ total_students }}</div><div class="label">在学学生</div></div>
+        <div class="platform-stat"><div class="num">{{ total_teachers }}</div><div class="label">优秀教师</div></div>
+        <div class="platform-stat"><div class="num">{{ total_lessons }}</div><div class="label">课时资源</div></div>
+    </div>
+
+    {% if popular_courses %}
+    <div class="section">
+        <h2 class="section-title">热门课程</h2>
+        <div class="grid grid-3">
+            {% for course in popular_courses %}
+            <a href="{% url 'course_detail' course.id %}" style="text-decoration:none;color:inherit;">
+                <article class="card course-card">
+                    <div class="course-card-cover">
+                        {% if course.cover %}
+                            <img src="{{ course.cover.url }}" alt="{{ course.title }}">
+                        {% else %}
+                            📚
+                        {% endif %}
+                    </div>
+                    <div class="course-card-body">
+                        <div class="card-title">{{ course.title }}</div>
+                        <div class="course-card-teacher">{{ course.teacher.username }} {% if course.category %}· {{ course.category }}{% endif %}</div>
+                        <div class="course-card-footer">
+                            <div>
+                                {% if course.avg_rating %}
+                                    <span class="course-card-rating">★ {{ course.avg_rating|floatformat:1 }}</span>
+                                {% endif %}
+                                <span class="course-card-enroll">{{ course.enroll_count }}人学习</span>
+                            </div>
+                            <span class="course-card-price">
+                                {% if course.price and course.price|floatformat:"2" != "0.00" %}¥{{ course.price }}{% else %}免费{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if latest_courses %}
+    <div class="section">
+        <h2 class="section-title">最新上线</h2>
+        <div class="grid grid-3">
+            {% for course in latest_courses %}
+            <a href="{% url 'course_detail' course.id %}" style="text-decoration:none;color:inherit;">
+                <article class="card course-card">
+                    <div class="course-card-cover">
+                        {% if course.cover %}
+                            <img src="{{ course.cover.url }}" alt="{{ course.title }}">
+                        {% else %}
+                            🆕
+                        {% endif %}
+                    </div>
+                    <div class="course-card-body">
+                        <div class="card-title">{{ course.title }}</div>
+                        <div class="course-card-teacher">{{ course.teacher.username }} · {{ course.created_at|date:"Y-m-d" }}</div>
+                        <div class="course-card-footer">
+                            <span class="course-card-price">
+                                {% if course.price and course.price|floatformat:"2" != "0.00" %}¥{{ course.price }}{% else %}免费{% endif %}
+                            </span>
+                            {% if course.level %}<span class="tag tag-primary" style="font-size:0.72rem;">{{ course.get_level_display }}</span>{% endif %}
+                        </div>
+                    </div>
+                </article>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="feature-grid">
+        <h2 class="section-title">平台功能</h2>
+        <div class="grid grid-3">
+            <article class="card card-gradient">
+                <div class="card-title">📚 课程管理</div>
+                <p class="card-desc">教师创建课程、上传视频课件、发布作业和考试，学生浏览选课并追踪学习进度。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">📝 作业与考试</div>
+                <p class="card-desc">在线提交作业和考试答卷，教师在线批改评分，成绩可导出为CSV。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">📊 学习分析</div>
+                <p class="card-desc">可视化学习进度与数据图表，帮助学生和教师全面了解学习情况。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">❓ 课程问答</div>
+                <p class="card-desc">结构化的师生问答系统，支持提问、回答、采纳最佳回答，高效答疑解惑。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">📒 学习笔记</div>
+                <p class="card-desc">随时记录学习心得，支持私密与公开模式，公开笔记可与同学共享交流。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">🏆 成就系统</div>
+                <p class="card-desc">完成学习里程碑自动获得勋章，排行榜激励竞争，让学习更有动力。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">📅 学习日历</div>
+                <p class="card-desc">一站式查看作业截止、考试安排和课程活动，轻松管理学习日程。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">💬 站内私信</div>
+                <p class="card-desc">师生之间私信沟通，随时交流学习问题和课程反馈。</p>
+            </article>
+            <article class="card card-gradient">
+                <div class="card-title">📢 课程公告</div>
+                <p class="card-desc">教师发布课程公告自动通知所有已选课学生，重要信息不遗漏。</p>
+            </article>
+        </div>
+    </div>
+</div>
+{% endblock %}
