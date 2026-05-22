@@ -1,1 +1,0 @@
-# Django-Online-Learning-Platform-for-Review
